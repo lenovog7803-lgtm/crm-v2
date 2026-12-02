@@ -36,6 +36,9 @@ const PAGE_META = {
   'fleet-client-detail': { title: 'Клиент', subtitle: 'Свой автопарк' },
   'fleet-order-detail': { title: 'Загрузка', subtitle: 'Свой автопарк' },
   'fleet-vehicles': { title: 'Машины и водители', subtitle: 'Свой автопарк' },
+  'managed-dashboard': { title: 'Дашборд', subtitle: 'Борта в управлении' },
+  'managed-trips': { title: 'Рейсы', subtitle: 'Борта в управлении' },
+  'managed-trip-detail': { title: 'Рейс', subtitle: 'Борта в управлении' },
 }
 
 const PERIOD_OPTIONS = [
@@ -123,16 +126,18 @@ export default function Topbar({ compact = false, page, onSignOut, period = 'mon
 
   return (
     <>
-    <div ref={barRef} className={`topbar-mobile liquid-glass${compact ? ' topbar-compact' : ''}${canExpand ? ' topbar-expandable' : ''}`}
+    <div ref={barRef} className={`topbar-mobile ${canExpand ? 'topbar-expandable' : 'liquid-glass'}${compact ? ' topbar-compact' : ''}`}
       style={{
       display: 'flex', alignItems: 'center', gap: 16,
       padding: '14px 20px',
-      background: 'rgba(var(--paper-rgb), 0.55)',
-      backdropFilter: 'blur(24px) saturate(180%)',
-      WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-      border: '1px solid rgba(255,255,255,calc(0.7 * var(--rim-k)))',
+      ...(canExpand ? undefined : {
+        background: 'rgba(var(--paper-rgb), 0.55)',
+        backdropFilter: 'blur(24px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+        border: '1px solid rgba(255,255,255,calc(0.7 * var(--rim-k)))',
+        boxShadow: 'inset 0 1px 0 rgba(255,255,255,calc(0.9 * var(--rim-k))), 0 4px 16px -8px rgba(20,30,55,0.12)',
+      }),
       borderRadius: 20,
-      boxShadow: 'inset 0 1px 0 rgba(255,255,255,calc(0.9 * var(--rim-k))), 0 4px 16px -8px rgba(20,30,55,0.12)',
       marginBottom: 0,
       flexShrink: 0,
       position: 'relative',

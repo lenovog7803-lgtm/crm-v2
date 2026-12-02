@@ -243,6 +243,19 @@ input[type="number"] {
   animation: pageIn 0.15s ease-out;
 }
 
+.app-main:has(> .topbar-expandable) > .scroll-area {
+  margin-top: calc(0px - var(--topbar-height, 0px));
+  padding-top: calc(16px + var(--topbar-height, 0px));
+  scroll-padding-top: var(--topbar-height, 0px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-main:has(> .topbar-expandable) > .scroll-area {
+    margin-top: 0;
+    padding-top: 16px;
+    scroll-padding-top: 0;
+  }
+}
+
 /* Mobile nav hidden on desktop */
 .mobile-nav { display: none !important; }
 
@@ -1068,27 +1081,20 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   background: rgba(var(--ink-rgb), 0.14); transition: background 0.15s; pointer-events: none; }
 @media (hover: hover) { .topbar-expandable:hover .topbar-grabber { background: rgba(var(--rgb-19-102-240), 0.4); } }
 .topbar-pressed .topbar-grabber { background: var(--bg-1366f0); transition: none; }
-/* панель пристыкована: пока она хоть немного открыта, нижние углы шапки прямые */
-.topbar-joined { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
-/* капля под шапкой: рамка во всю ширину шапки, капля — по центру и растёт из ручки (7 px заходит под шапку,
-   там, где ручка) в ширину шапки и вниз. Без размытия: движущееся стекло с blur дёргается */
-.topbar-expand { position: fixed; z-index: 99; }
-.topbar-drop { position: absolute; top: 0; left: 0; border-radius: 0 0 24px 24px; will-change: transform, opacity; isolation: isolate;
-  /* жидкое стекло, как у бокового меню и уведомлений — одинаковое с первого кадра до последнего */
-  background:
-    radial-gradient(120% 120% at 15% -40%, rgba(var(--paper-rgb), 0.75) 0%, rgba(var(--paper-rgb), 0) 55%),
-    linear-gradient(180deg, rgba(var(--paper-rgb), 0.7) 0%, rgba(var(--paper-rgb), 0.56) 100%);
-  -webkit-backdrop-filter: blur(20px) saturate(200%) brightness(1.04); backdrop-filter: blur(20px) saturate(200%) brightness(1.04);
-  box-shadow: inset 0 -1px 0 rgba(255,255,255,calc(0.9 * var(--rim-k))), inset 0 0 18px rgba(255,255,255,calc(0.35 * var(--rim-k))),
-    0 0 0 0.5px rgba(14,23,38,0.06), 0 22px 40px -22px rgba(20,30,55,0.4); }
+.topbar-expand { position: fixed; z-index: 99; pointer-events: none; }
+.topbar-glass-material {
+  position: absolute;
+  inset-inline: 0;
+  isolation: isolate;
+}
+.topbar-drop { top: 0; border-radius: 20px; will-change: clip-path; }
 /* светящийся край стекла */
-.topbar-drop::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1.5px; pointer-events: none;
+.topbar-glass-material::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1.5px; pointer-events: none;
   background: linear-gradient(135deg, rgba(var(--paper-rgb), 0.4) 0%, rgba(var(--paper-rgb), 0) 40%, rgba(var(--paper-rgb), 0) 60%, rgba(var(--paper-rgb), 0.85) 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-@media (prefers-reduced-transparency: reduce) { .topbar-drop { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 /* содержимое — полной ширины по центру капли: не перестраивается, пока капля растёт */
-.topbar-expand-body { position: absolute; top: 7px; left: 0; will-change: transform, opacity;
-  padding: 14px 24px 18px; border-top: 0.5px solid rgba(var(--sep-rgb), 0.1); font-family: var(--font-sys); font-size: 13px; color: var(--ink); }
+.topbar-expand-body { position: absolute; left: 0; will-change: transform, opacity;
+  padding: 14px 24px 18px; font-family: var(--font-sys); font-size: 13px; color: var(--ink); }
 .topbar-expand-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
 .topbar-expand-head b { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; }
 .topbar-expand-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
@@ -1417,18 +1423,24 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 /* линза при перетаскивании — крупнее, как на демо glisse (Lift: 50 × 33 px) */
 :root .lg-segmented, :root .lg-tab-bar { --lg-lens-grow-x: 50px; --lg-lens-grow-y: 33px; }
 
-/* ===== Боковое меню и шапка — стекло glisse (<GlassBg>: Glass с Bend 0.46 / Frost 6px / Rim 0.21) =====
-   свой фон, кромку и слой размытия у них снимаем — всё рисует Glass; оставляем только тень. */
 .desktop-sidebar.liquid-glass {
-  background: transparent !important; border: none !important;
-  box-shadow: 0 14px 40px -22px rgba(20,30,55,0.25) !important; isolation: isolate;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  isolation: isolate;
 }
 .desktop-sidebar.liquid-glass::before, .desktop-sidebar.liquid-glass::after { display: none !important; }
-/* шапка — лёгкое CSS-стекло: под ней прокручивается страница, и преломление glisse пересчитывалось каждый кадр (тормозило) */
-
-/* перф: SVG-преломление glisse на большой панели Chrome пересчитывает каждый кадр (страница шла на ~20 к/с).
-   У бокового меню оставляем кромку и блик glisse, а фон — обычное размытие (60 к/с) */
-.desktop-sidebar .glass-bg { -webkit-backdrop-filter: blur(6px) saturate(1.5) !important; backdrop-filter: blur(6px) saturate(1.5) !important; }
+.desktop-sidebar .glass-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--crm-glass-fill);
+  -webkit-backdrop-filter: var(--crm-glass-filter);
+  backdrop-filter: var(--crm-glass-filter);
+  box-shadow: var(--crm-glass-rim);
+}
 
 /* переключатели как панель вкладок iOS 26: без серой дорожки — белое стекло с кромкой и мягкой тенью,
    выбранный пункт — светлая капсула с синим текстом */
@@ -1579,16 +1591,17 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 
 /* Один материал для шторок, форм, предупреждений и быстрого поиска. */
 :root {
+  --crm-glass-fill: rgba(var(--paper-rgb), 0.3);
+  --crm-glass-filter: blur(16px) saturate(145%) brightness(1.04);
+  --crm-glass-rim: inset 0 0 18px rgba(255,255,255,calc(0.35 * var(--rim-k)));
   --dialog-tint: 250, 251, 255;
-  --dialog-layer: 0.78;
   --dialog-rim: rgba(255, 255, 255, 0.68);
   --dialog-scrim: rgba(28, 36, 53, 0.15);
   --dialog-radius: 26px;
-  --modal-backdrop-filter: blur(22px) saturate(115%);
+  --modal-backdrop-filter: var(--crm-glass-filter);
 }
 :root[data-theme="dark"] {
   --dialog-tint: 29, 31, 38;
-  --dialog-layer: 0.86;
   --dialog-rim: rgba(255, 255, 255, 0.19);
   --dialog-scrim: rgba(5, 8, 15, 0.34);
 }
@@ -1606,13 +1619,12 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 .glass-dialog:is(.modal-panel.ios-sheet, .dash-modal, .ios-alert, .call-window, .spotlight) {
   color: var(--ink);
   isolation: isolate;
-  background: radial-gradient(120% 90% at 13% 0%, rgba(var(--dialog-tint), 0.34), transparent 66%),
-    rgba(var(--dialog-tint), var(--dialog-layer)) !important;
+  background: var(--crm-glass-fill) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: 0 !important;
   border-radius: var(--dialog-radius) !important;
-  box-shadow: inset 0 1px 0 var(--dialog-rim), inset 0 0 0 1px rgba(132, 145, 174, 0.17),
+  box-shadow: var(--crm-glass-rim), inset 0 0 0 1px rgba(132, 145, 174, 0.17),
     0 32px 72px -24px rgba(8, 15, 30, 0.52) !important;
 }
 .glass-dialog:is(.dash-modal, .ios-alert, .call-window) { position: relative; }
@@ -1666,9 +1678,6 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 .glass-dialog { animation: dialogIn 200ms var(--ease) both !important; }
 [data-closing="true"] > .glass-dialog { animation: dialogOut 150ms ease-in both !important; }
 @media (max-width: 768px) {
-  .glass-dialog:is(.modal-panel.ios-sheet, .dash-modal, .ios-alert, .call-window, .spotlight) {
-    background: rgba(var(--dialog-tint), 0.95) !important;
-  }
   .glass-dialog.modal-panel.ios-sheet { border-radius: var(--dialog-radius) var(--dialog-radius) 0 0 !important; animation: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1677,8 +1686,11 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-dialog.glass-dialog { --dialog-layer: 1; }
-  :root { --modal-backdrop-filter: none; }
+  :root {
+    --crm-glass-fill: var(--surface);
+    --crm-glass-filter: none;
+    --modal-backdrop-filter: none;
+  }
 }
 
 .leads-queue-toolbar {
@@ -1876,10 +1888,34 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 }
 
 .app-root .topbar-mobile.liquid-glass {
-  background: rgba(var(--dialog-tint), var(--dialog-layer)) !important;
-  box-shadow: inset 0 1px 0 var(--dialog-rim), inset 0 0 0 1px var(--workspace-card-rim), var(--workspace-card-shadow) !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 .app-root .topbar-mobile.liquid-glass::before { display: none !important; }
+.app-root .topbar-mobile.liquid-glass::after {
+  background: var(--crm-glass-fill) !important;
+  -webkit-backdrop-filter: var(--crm-glass-filter);
+  backdrop-filter: var(--crm-glass-filter);
+  box-shadow: var(--crm-glass-rim);
+}
+.topbar-glass-material {
+  background: var(--crm-glass-fill);
+  -webkit-backdrop-filter: var(--crm-glass-filter);
+  backdrop-filter: var(--crm-glass-filter);
+  box-shadow:
+    inset 0 -1px 0 rgba(255,255,255,calc(0.9 * var(--rim-k))),
+    var(--crm-glass-rim),
+    0 0 0 0.5px rgba(14,23,38,0.06),
+    0 22px 40px -22px rgba(20,30,55,0.4);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar-glass-material {
+    background: var(--surface) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 .app-root .sidebar-selection {
   background: var(--workspace-selection) !important;
   box-shadow: inset 0 1px 0 var(--workspace-card-rim);
@@ -1900,13 +1936,12 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 
 :root :is(.topbar-menu, .apple-select-menu, .glass-pop, .ios-cal),
 :root[data-theme="dark"] :is(.topbar-menu, .apple-select-menu, .glass-pop, .ios-cal) {
-  background: radial-gradient(120% 90% at 13% 0%, rgba(var(--dialog-tint), 0.38), transparent 66%),
-    rgba(var(--dialog-tint), max(var(--dialog-layer), 0.8)) !important;
-  backdrop-filter: blur(15px) !important;
-  -webkit-backdrop-filter: blur(15px) !important;
+  background: var(--crm-glass-fill) !important;
+  -webkit-backdrop-filter: var(--crm-glass-filter) !important;
+  backdrop-filter: var(--crm-glass-filter) !important;
   border: 0 !important;
   border-radius: 18px !important;
-  box-shadow: inset 0 1px 0 var(--dialog-rim), inset 0 0 0 1px var(--workspace-card-rim), var(--workspace-popover-shadow) !important;
+  box-shadow: var(--crm-glass-rim), inset 0 0 0 1px var(--workspace-card-rim), var(--workspace-popover-shadow) !important;
 }
 :root :is(.topbar-menu, .apple-select-menu, .glass-pop, .ios-cal)::before { content: none !important; }
 :root :is(.topbar-menu button:hover, .apple-select-item[data-active="true"]:not(.is-disabled), .glass-pop-item:hover) {
@@ -1920,12 +1955,12 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   --lg-glass-dispersion: 0;
   --lg-glass-bend: 0.32;
 }
-:root .lg-segmented { --lg-segment-thumb: var(--workspace-selection); }
+:root .lg-segmented { --lg-segment-thumb: var(--crm-glass-fill); }
 :root .lg-segmented-thumb {
   box-shadow: inset 0 1px 0 var(--dialog-rim), inset 0 0 0 1px var(--workspace-card-rim) !important;
 }
 .crm-glass-switch {
-  --lg-track: rgba(var(--ink-rgb), 0.15);
+  --lg-track: var(--crm-glass-fill);
   --lg-switch-bend: 0.28;
   --lg-glass-dispersion: 0;
   --lg-ring: var(--fg-1366f0);
@@ -1955,7 +1990,7 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 /* Glisse adds a full-width highlight and an SVG rim while the lens is lifted. */
 :root :is(.lg-segmented, .lg-tab-bar) {
   --lg-lens-drop: transparent;
-  --lg-segment-lens: rgba(var(--rgb-19-102-240), 0.13);
+  --lg-segment-lens: var(--crm-glass-fill);
 }
 :root .lg-segmented > .lg-tab-bar-glass {
   visibility: hidden;
@@ -1976,6 +2011,13 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 }
 :root .lg-segmented .lg-segmented-thumb {
   box-shadow: none !important;
+}
+.mobile-nav .lg-tab-bar-glass.lg-glass {
+  background: var(--crm-glass-fill);
+  background-image: none;
+  -webkit-backdrop-filter: var(--crm-glass-filter);
+  backdrop-filter: var(--crm-glass-filter);
+  box-shadow: var(--crm-glass-rim);
 }
 .app-root .sidebar-mode-switch .lg-segmented {
   --lg-lens-grow-x: 12px;
@@ -2292,3 +2334,206 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 .lead-selection-reason p strong { display: block; color: var(--ink); font-weight: 600; }
 .lead-selection-reason .lead-selection-source { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .lead-selection-source a { color: var(--fg-1366f0); text-decoration: underline; }
+
+.sidebar-mode-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  overscroll-behavior-inline: contain;
+  padding-block: 4px;
+}
+.sidebar-mode-track[data-three-modes="true"] { min-width: 249px; overflow: clip; }
+.sidebar-mode-track .lg-segmented { touch-action: pan-x; }
+
+.managed-order-card {
+  display: grid;
+  grid-template-rows: 18px 22px 18px 18px;
+  align-content: center;
+  gap: 5px;
+  height: 126px;
+  padding: 12px 14px;
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+.managed-order-card:hover { background-color: var(--workspace-selection); }
+.managed-order-card:focus-visible { outline: 2px solid var(--fg-1366f0); outline-offset: 2px; }
+.managed-order-card-top, .managed-order-card-route, .managed-order-card-tail {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0;
+}
+.managed-order-card-top, .managed-order-card-tail, .managed-order-customer { font-size: 12px; color: var(--text-secondary); }
+.managed-order-number { color: var(--fg-1366f0); font-weight: 650; }
+.managed-order-customer, .managed-order-card-route strong:first-child, .managed-order-card-tail span:first-child {
+  min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.managed-order-card-route strong:last-child, .managed-order-card-tail > span:last-child { white-space: nowrap; }
+.managed-order-card-route strong:last-child { font-variant-numeric: tabular-nums; }
+.managed-order-card-tail > span:last-child { color: var(--fg-1366f0); }
+.managed-order-detail {
+  max-width: 580px;
+  padding: clamp(16px, 3vw, 26px);
+}
+.managed-order-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.managed-order-modal-header p {
+  margin: 0 0 5px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.managed-order-modal-header h2 {
+  margin: 0;
+  font-size: clamp(22px, 4vw, 28px);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+.managed-order-modal-header .btn-icon { flex-shrink: 0; }
+
+.managed-order-route {
+  display: grid;
+  padding: 0 14px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: rgba(var(--ink-rgb), 0.045);
+}
+.managed-order-stop { min-width: 0; padding: 11px 0; }
+.managed-order-stop + .managed-order-stop { border-top: 1px solid var(--line); }
+.managed-order-stop-heading, .managed-order-stop-info {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
+.managed-order-stop-heading h3,
+.managed-order-stop-heading time { margin: 0; font-size: 13px; font-weight: 600; }
+.managed-order-stop-heading time { font-variant-numeric: tabular-nums; }
+.managed-order-stop-info { margin-top: 5px; font-size: 13px; color: var(--text-secondary); }
+.managed-order-stop-info span { flex: 1 1 180px; overflow-wrap: anywhere; }
+.managed-order-stop-info a,
+.managed-order-resource a { color: var(--fg-1366f0); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.managed-order-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--workspace-selection);
+  overflow-wrap: anywhere;
+}
+.managed-order-file strong, .managed-order-file small { display: block; }
+.managed-order-file small { color: var(--text-secondary); }
+
+.managed-order-resource {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px 14px;
+  flex-wrap: wrap;
+  min-height: 40px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.managed-order-resource + .managed-order-resource { border-top: 1px solid var(--line); }
+.managed-order-resource > div { min-width: 0; flex: 1 1 140px; }
+.managed-order-resource strong,
+.managed-order-resource small { display: block; margin-top: 3px; overflow-wrap: anywhere; }
+.managed-order-resource strong { font-weight: 550; }
+.managed-order-resource small { color: var(--text-secondary); }
+.managed-order-resource button {
+  min-height: 30px;
+  color: var(--fg-1366f0);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.managed-order-file-error { color: var(--fg-e0473b); margin: 6px 0; font-size: 13px; }
+
+.managed-order-more { margin-top: 6px; border-block: 1px solid var(--line); }
+.managed-order-more summary {
+  padding: 12px 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.managed-order-more summary::marker { color: var(--text-tertiary); }
+.managed-order-modal-details { margin: 0; }
+.managed-order-modal-details .party-row {
+  display: grid;
+  grid-template-columns: minmax(95px, 0.68fr) minmax(0, 1.32fr);
+  min-height: 36px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.managed-order-modal-details dt { color: var(--text-secondary); }
+.managed-order-modal-details dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.managed-order-delete { margin: 6px 0 10px; color: var(--fg-e0473b); }
+.managed-order-detail textarea { width: 100%; margin-top: 12px; }
+.managed-order-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.managed-order-modal-actions button { min-height: 36px; font-size: 13px; }
+.managed-order-copy-status { flex: 1 0 100%; text-align: end; font-size: 12px; color: var(--text-secondary); }
+
+.managed-trips-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.managed-trips-toolbar-preview {
+  --managed-glass-tint: rgba(235, 243, 255, 0.24);
+  --managed-glass-veil: rgba(255, 255, 255, 0.52);
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  isolation: isolate;
+  border-radius: 20px;
+  padding: 12px 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+}
+:root[data-theme="dark"] .managed-trips-toolbar-preview {
+  --managed-glass-tint: rgba(25, 30, 42, 0.39);
+  --managed-glass-veil: rgba(27, 29, 34, 0.6);
+}
+.managed-trips-toolbar-preview::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 1px;
+  border-radius: inherit;
+  background: var(--managed-glass-veil);
+  pointer-events: none;
+}
+.managed-trips-toolbar-preview > :is(div:not(.managed-trips-glass-lens), button) {
+  position: relative;
+  z-index: 2;
+}
+.managed-trips-glass-lens {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(var(--ink-rgb), 0.15);
+  background: rgba(var(--paper-rgb), 0.68);
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+}

@@ -39,6 +39,9 @@ const FleetDashboard = lazy(() => import('./pages/fleet/FleetDashboard'))
 const FleetAnalytics = lazy(() => import('./pages/fleet/FleetAnalytics'))
 const FleetPlan = lazy(() => import('./pages/fleet/FleetPlan'))
 const FleetVehicles = lazy(() => import('./pages/fleet/FleetVehicles'))
+const ManagedDashboard = lazy(() => import('./pages/managed/ManagedDashboard'))
+const ManagedTrips = lazy(() => import('./pages/managed/ManagedTrips'))
+const ManagedTripDetail = lazy(() => import('./pages/managed/ManagedTripDetail'))
 
 import CreateOrderModal from './components/CreateOrderModal'
 import CreateTaskModal from './components/CreateTaskModal'
@@ -100,6 +103,7 @@ function MainApp() {
   const MANAGER_PAGES = ['my-dashboard', 'tasks', 'leads', 'order-detail', 'client-detail', 'carrier-detail']
 
   const fleetMode = (() => { try { return localStorage.getItem('crm_mode') === 'fleet' } catch { return false } })()
+  const managedMode = (() => { try { return localStorage.getItem('crm_mode') === 'managed' } catch { return false } })()
   // ссылка из Telegram-бота: /?p=orders открывает сразу нужный раздел, /?order=123 открывает конкретную заявку
   const urlParams = new URLSearchParams(window.location.search)
   const linked = urlParams.get('p')
@@ -110,8 +114,9 @@ function MainApp() {
     linkedOrder ? 'order-detail'
       : linked === 'mailing' && isDirector ? 'mailing'
       : linked === 'carriers' && isDirector ? 'carriers'
+      : ['managed-dashboard', 'managed-trips'].includes(linked) && isDirector ? linked
       : ['orders', 'finance', 'tasks', 'leads'].includes(linked) && (!isManager || MANAGER_PAGES.includes(linked)) ? linked
-      : isManager ? 'my-dashboard' : (fleetMode && isDirector ? 'fleet-trips' : 'dashboard')
+      : isManager ? 'my-dashboard' : (fleetMode && isDirector ? 'fleet-trips' : managedMode && isDirector ? 'managed-dashboard' : 'dashboard')
   )
   // направление перехода: в карточку — сдвиг вперёд, из карточки обратно — назад
   const motionRef = useRef({ page: null, cls: '' })
@@ -125,6 +130,7 @@ function MainApp() {
   const [selectedFleetTripId, setSelectedFleetTripId] = useState(null)
   const [selectedFleetClientId, setSelectedFleetClientId] = useState(null)
   const [selectedFleetOrderId, setSelectedFleetOrderId] = useState(null)
+  const [selectedManagedTripId, setSelectedManagedTripId] = useState(null)
   const [fleetOrderReturn, setFleetOrderReturn] = useState('fleet-trips')
   const [sidebarExpanded, setSidebarExpanded] = useState(true)
 
@@ -238,12 +244,17 @@ function MainApp() {
     setSelectedFleetOrderId(id); setFleetOrderReturn(from); setPage('fleet-order-detail'); setSearch('')
     pushNavState({ page: 'fleet-order-detail', selectedOrderId: null, selectedClientId: null, selectedCarrierId: null })
   }
+  const openManagedTrip = id => {
+    setSelectedManagedTripId(id); setPage('managed-trip-detail'); setSearch('')
+    pushNavState({ page: 'managed-trip-detail', selectedOrderId: null, selectedClientId: null, selectedCarrierId: null, selectedManagedTripId: id })
+  }
 
   const handleNav = key => {
     if (key === 'admin' && !isEgorDir) key = 'tasks'
     if (key === 'kudir' && !isDirector) key = 'tasks'
     if (key === 'reports' && !isDirector) key = 'tasks'
     if (key === 'plan' && !isDirector) key = 'tasks'
+    if (key.startsWith('managed-') && !isDirector) key = 'tasks'
     if (key === 'mailing' && !isDirector) key = 'tasks'
     if (key === 'chats' && !isDirector) key = 'tasks'
     if (isManager && !MANAGER_PAGES.includes(key)) key = 'my-dashboard'
@@ -268,6 +279,7 @@ function MainApp() {
       setSelectedOrderId(e.state.selectedOrderId ?? null)
       setSelectedClientId(e.state.selectedClientId ?? null)
       setSelectedCarrierId(e.state.selectedCarrierId ?? null)
+      setSelectedManagedTripId(e.state.selectedManagedTripId ?? null)
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
@@ -482,6 +494,18 @@ function MainApp() {
             {page === 'fleet-dashboard' && <ErrorBoundary><FleetDashboard onOpenTrip={openFleetTrip} onOpenClient={openFleetClient} onNav={handleNav} /></ErrorBoundary>}
             {page === 'fleet-analytics' && <ErrorBoundary><FleetAnalytics onBack={() => handleNav('fleet-dashboard')} /></ErrorBoundary>}
             {page === 'fleet-plan' && <ErrorBoundary><FleetPlan /></ErrorBoundary>}
+
+            {/* ── Борта в управлении ── */}
+            {isDirector && page === 'managed-dashboard' && <ErrorBoundary><ManagedDashboard onOpenTrip={openManagedTrip} onNav={handleNav} /></ErrorBoundary>}
+            {isDirector && page === 'managed-trips' && <ErrorBoundary><ManagedTrips onOpenTrip={openManagedTrip} /></ErrorBoundary>}
+            {isDirector && page === 'managed-trip-detail' && (
+              <ErrorBoundary>
+                <ManagedTripDetail
+                  tripId={selectedManagedTripId}
+                  onBack={() => handleNav('managed-trips')}
+                />
+              </ErrorBoundary>
+            )}
 
             {page === 'leads' && <Leads initialBatch={linkedLeadBatch} search={search} onClearSearch={() => handleSearchChange('')} />}
             {page === 'trash' && <Trash />}

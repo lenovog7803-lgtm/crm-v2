@@ -43,6 +43,10 @@ const MORE_SECTIONS = [
     { key: 'fleet-clients', label: 'Клиенты автопарка', icon: 'clients', color: 'var(--fg-30b0c7)' },
     { key: 'fleet-vehicles', label: 'Машины и водители', icon: 'fleet', color: 'var(--fg-30b0c7)' },
   ] },
+  { title: 'Борта в управлении', director: true, items: [
+    { key: 'managed-dashboard', label: 'Дашборд бортов', icon: 'dashboard', color: 'var(--fg-1366f0)' },
+    { key: 'managed-trips', label: 'Рейсы бортов', icon: 'route', color: 'var(--fg-1366f0)' },
+  ] },
   { title: 'Отчёты и учёт', director: true, items: [
     { key: 'plan', label: 'План', icon: 'target', color: 'var(--fg-1366f0)' },
     { key: 'reports', label: 'Отчёты', icon: 'reports', color: '#AF52DE' },
@@ -162,7 +166,7 @@ const ACTIVE_KEYS = {
   'client-detail': 'clients',
   'carrier-detail': 'carriers',
 }
-const MORE_KEYS = new Set(['fleet-trip-detail', 'fleet-client-detail', 'fleet-order-detail', 'fleet-analytics',
+const MORE_KEYS = new Set(['fleet-trip-detail', 'fleet-client-detail', 'fleet-order-detail', 'fleet-analytics', 'managed-trip-detail',
   ...MORE_SECTIONS.flatMap(sec => sec.items.map(i => i.key))])
 
 const SYS_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif'
@@ -193,12 +197,12 @@ function MoreSheet({ page, counts, onNav, onClose }) {
       panelStyle={{ background: 'var(--fill)', fontFamily: SYS_FONT, maxHeight: '92dvh', overflowY: 'auto' }}
       bodyStyle={{ padding: '18px 0 8px' }}>
       <div style={{ position: 'relative', textAlign: 'center', marginBottom: 18, minHeight: 26 }}>
-        <span style={{ fontSize: 17, fontWeight: 600, color: '#000', letterSpacing: '-0.01em' }}>Разделы</span>
+        <span style={{ fontSize: 17, fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.01em' }}>Разделы</span>
         <SheetDone onClose={onClose} />
       </div>
       {sections.map(sec => (
         <div key={sec.title} style={{ marginBottom: 22 }}>
-          <div style={{ fontSize: 13, color: '#6D6D72', textTransform: 'uppercase', letterSpacing: '0.02em', padding: '0 16px 7px' }}>{sec.title}</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.02em', padding: '0 16px 7px' }}>{sec.title}</div>
           <div style={{ borderRadius: 12, background: 'var(--surface)', overflow: 'hidden' }}>
             {sec.items.map((it, idx) => {
               const active = page === it.key
@@ -212,7 +216,7 @@ function MoreSheet({ page, counts, onNav, onClose }) {
                   {/* разделитель начинается от текста, а не от края — как в iOS */}
                   <span style={{ flex: 1, alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 8,
                     borderTop: idx ? '0.5px solid rgba(var(--sep-rgb), 0.29)' : 'none' }}>
-                    <span style={{ flex: 1, fontSize: 17, color: '#000', fontWeight: active ? 600 : 400, letterSpacing: '-0.02em' }}>{it.label}</span>
+                    <span style={{ flex: 1, fontSize: 17, color: 'var(--ink)', fontWeight: active ? 600 : 400, letterSpacing: '-0.02em' }}>{it.label}</span>
                     {n > 0 && <span style={{ minWidth: 22, height: 22, borderRadius: 12, background: 'var(--bg-ff3b30)', color: '#fff', fontSize: 13, fontWeight: 600,
                       display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 7px' }}>{n > 99 ? '99+' : n}</span>}
                     {active && <span style={{ color: 'var(--fg-007aff)', fontSize: 15, fontWeight: 600 }}>✓</span>}

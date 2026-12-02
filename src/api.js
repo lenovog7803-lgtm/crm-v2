@@ -38,7 +38,7 @@ async function req(path, options = {}, retries = 2) {
         // of ever reaching the retry/error path below.
         signal: AbortSignal.timeout(25000),
         headers: {
-          'Content-Type': 'application/json',
+          ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
           'Authorization': token ? `Bearer ${token}` : '',
           ...options.headers,
         },
@@ -405,3 +405,47 @@ export async function importMailingContacts(file, campaignId = '') {
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
+
+// «Борта в управлении» — диспетчеризация чужих фур под комиссию
+export const getManagedDashboard = (month = '') => req('/managed/dashboard' + (month ? `?month=${encodeURIComponent(month)}` : ''));
+export const getManagedTrips = () => req('/managed/trips');
+export const createManagedTrip = (data) => req('/managed/trips', { method: 'POST', body: JSON.stringify(data) });
+export const getManagedTrip = (id) => req(`/managed/trips/${id}`);
+export const updateManagedTrip = (id, data) => req(`/managed/trips/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+export const deleteManagedTrip = (id) => req(`/managed/trips/${id}`, { method: 'DELETE' });
+function managedOrderBody(data, file) {
+  if (!file) return JSON.stringify(data);
+  const body = new FormData();
+  body.append('data', JSON.stringify(data));
+  body.append('file', file);
+  return body;
+}
+
+export const createManagedOrder = (tripId, data, file) =>
+  req(`/managed/trips/${tripId}/orders`, { method: 'POST', body: managedOrderBody(data, file) }, 0);
+export const getManagedOrder = (id) => req(`/managed/orders/${id}`);
+export const updateManagedOrder = (id, data, file) =>
+  req(`/managed/orders/${id}`, { method: 'PATCH', body: managedOrderBody(data, file) }, 0);
+
+export async function getManagedOrderFile(id, name) {
+  const res = await fetch(BASE + `/managed/orders/${encodeURIComponent(id)}/file`, {
+    headers: { Authorization: token ? `Bearer ${token}` : '' },
+    signal: AbortSignal.timeout(25000),
+  });
+  if (res.status === 401) onUnauthorized?.();
+  if (!res.ok) throw new Error('Не удалось скачать файл заявки');
+  const blob = await res.blob();
+  return new File([blob], name, { type: blob.type });
+}
+
+export async function downloadManagedOrderFile(id, name) {
+  const url = URL.createObjectURL(await getManagedOrderFile(id, name));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+export const deleteManagedOrder = (id) => req(`/managed/orders/${id}`, { method: 'DELETE' });

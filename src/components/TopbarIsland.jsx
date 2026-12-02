@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { getGoals, getOrders, getFleetAnalytics, getFleetGoals, getTasks, getLeads, getLeadsAnalytics, getKudirEntries, getMissingPP } from '../api'
+import { getGoals, getOrders, getFleetAnalytics, getFleetGoals, getManagedDashboard, getTasks, getLeads, getLeadsAnalytics, getKudirEntries, getMissingPP } from '../api'
 import { motion } from 'motion/react'
 import { prefersReducedMotion } from '../motion'
 
@@ -63,6 +63,20 @@ function buildIsland(page, meta, goals, orders, now, extra = {}) {
       { label: 'Рейсы', value: int(f.a.trips_total), sub: fg.trips_goal ? `из ${int(fg.trips_goal)}` : 'цель не задана', bar: fg.trips_goal ? pct(f.a.trips_total, fg.trips_goal) : null, color: 'var(--fg-7c3aed)' },
       { label: 'Выручка', value: `${int(mm.revenue)} Br`, sub: fg.revenue_goal ? `цель ${int(fg.revenue_goal)}` : '' },
       { label: 'Порожний пробег', value: f.a.trips_total ? `${f.a.empty_km_pct}%` : '—', sub: 'чем меньше, тем лучше', color: (f.a.empty_km_pct || 0) > 30 ? 'var(--fg-d97706)' : undefined },
+    ] }
+  }
+  if (String(page).startsWith('managed')) {
+    const m = extra.managed
+    if (!m) return { title: `Борта в управлении — ${MON.toLowerCase()}`, sub: 'загружаю…', stats: [] }
+    const scope = m.scopeLabel || MON.toLowerCase()
+    const sub = m.trips_count
+      ? (m.scopeLabel ? `всего рейсов: ${m.trips_count}` : `${m.trips_count} рейсов в месяце`)
+      : 'рейсов пока нет'
+    return { title: `Борта в управлении — ${scope}`, sub, stats: [
+      { label: 'Моя комиссия', value: `${int(m.commission_amount)} ₽`, sub: `остаток ${int(m.commission_remaining)} ₽`, color: 'var(--fg-1366f0)' },
+      { label: 'Общий фрахт', value: `${int(m.total_freight)} ₽`, sub: `моих: ${int(m.my_freight)} ₽`, color: 'var(--fg-7c3aed)' },
+      { label: 'Отбито с НДС', value: `${int(m.vat_freight)} ₽`, sub: m.trips_count ? `отбито в ${m.vat_completed_count} из ${m.trips_count}` : 'нет рейсов', color: 'var(--fg-148f48)' },
+      { label: 'Рейсы', value: int(m.trips_count), sub: `в работе ${m.active_count || 0} · закрыто ${m.closed_count || 0}` },
     ] }
   }
   if (page === 'tasks') {
@@ -196,17 +210,8 @@ function buildIsland(page, meta, goals, orders, now, extra = {}) {
   return plan()
 }
 
-// Раскрытая часть шапки — сводка своей страницы. Движение как у Dynamic Island из cult-ui (тот «чёрный остров»):
-// форма перетекает по ширине и высоте на мягкой пружине motion — капля вырастает
-// из «ручки» шапки и сжимается обратно в неё. Пружину можно перехватить на ходу: motion продолжает
-// с текущего размера и скорости. Содержимое лежит с полной шириной и не перестраивается — только проявляется.
-// мягкая пружина, как у шторок iOS: response ≈ 0.45 с, damping ≈ 0.88 (почти без отскока):
-// stiffness = (2π / 0.45)² ≈ 195, damping = 4π · 0.88 / 0.45 ≈ 24.6
+// Стекло сводки раскрывается вниз от края шапки.
 const SPRING = { type: 'spring', stiffness: 195, damping: 24.6, restDelta: 0.001 }
-// капля «течёт»: по ширине растекается чуть быстрее, по высоте чуть отстаёт и мягко пружинит (~3%);
-// при закрытии — наоборот: сначала сжимается по высоте, потом стягивается в ручку
-const FLOW_OPEN = { scaleX: { type: 'spring', stiffness: 260, damping: 28 }, scaleY: { type: 'spring', stiffness: 170, damping: 19 } }
-const FLOW_CLOSE = { scaleX: { type: 'spring', stiffness: 210, damping: 28, delay: 0.05 }, scaleY: { type: 'spring', stiffness: 300, damping: 32 } }
 // содержимое «материализуется», как стеклянные панели iOS: снимается размытие, текст поднимается на место;
 // карточки сводки — по очереди
 const BODY = {
@@ -222,6 +227,7 @@ const INTERACTIVE = 'button, a, input, select, textarea, [role="button"], [role=
 export function TopbarExpand({ barRef, page, meta }) {
   const [mailing, setMailing] = useState(null)
   const [fleet, setFleet] = useState(null)
+  const [managed, setManaged] = useState(null)
   const [tasks, setTasks] = useState(null)
   const [leads, setLeads] = useState(null)
   const [kudir, setKudir] = useState(null)
@@ -246,16 +252,25 @@ export function TopbarExpand({ barRef, page, meta }) {
     return () => clearInterval(t)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // приклеиваемся к низу шапки и к её ширине; высота содержимого — для конечного размера капли
+  // Стекло и сводка привязаны к одному прямоугольнику шапки.
   useLayoutEffect(() => {
     const bar = barRef.current
     if (!bar) return
-    const place = () => { const r = bar.getBoundingClientRect(); setRect({ left: r.left, top: r.bottom, width: r.width }) }
+    const main = bar.closest('.app-main')
+    const place = () => {
+      const { left, top, width, height } = bar.getBoundingClientRect()
+      setRect({ left, top, width, height })
+      main?.style.setProperty('--topbar-height', `${height}px`)
+    }
     place()
     const ro = new ResizeObserver(place)
     ro.observe(bar)
     window.addEventListener('resize', place)
-    return () => { ro.disconnect(); window.removeEventListener('resize', place) }
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', place)
+      main?.style.removeProperty('--topbar-height')
+    }
   }, [barRef])
   // рассылка: берём то, что уже загрузила страница рассылки (почта отвечает долго — второй запрос не нужен)
   useEffect(() => {
@@ -307,6 +322,25 @@ export function TopbarExpand({ barRef, page, meta }) {
     return () => clearInterval(t)
   }, [page]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // борта в управлении — грузим, когда открыта страница или раскрыта шапка
+  useEffect(() => {
+    if (!String(page).startsWith('managed')) return
+    const load = async () => {
+      try {
+        const cur = await getManagedDashboard(month)
+        if (cur && cur.trips_count > 0) {
+          setManaged(cur)
+        } else {
+          const all = await getManagedDashboard('')
+          setManaged(all && all.trips_count > 0 ? { ...all, scopeLabel: 'всё время' } : (cur || {}))
+        }
+      } catch { /* ignore */ }
+    }
+    load()
+    const t = setInterval(load, 5 * 60 * 1000)
+    return () => clearInterval(t)
+  }, [page, open]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // высота содержимого — для конечного размера капли (меняется вместе со страницей и цифрами)
   useLayoutEffect(() => {
     const el = bodyRef.current
@@ -317,9 +351,6 @@ export function TopbarExpand({ barRef, page, meta }) {
   }, [rect !== null]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { setOpen(false) }, [page])
-  // шапка стыкуется с каплей: прямые нижние углы, пока капля открыта (снимаются по окончании закрытия)
-  useEffect(() => { if (open) barRef.current?.classList.add('topbar-joined') }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
-
   // нажатие на пустое место шапки: ручка подсвечивается сразу (pointerdown), переключение — на отпускании
   useEffect(() => {
     const bar = barRef.current
@@ -353,21 +384,22 @@ export function TopbarExpand({ barRef, page, meta }) {
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!rect) return null
-  const island = buildIsland(page, meta, goals, orders, now, { mailing, fleet, tasks, leads, kudir })
+  const island = buildIsland(page, meta, goals, orders, now, { mailing, fleet, managed, tasks, leads, kudir })
   const reduce = prefersReducedMotion()
-
+  const fullHeight = rect.height + bodyH
   return createPortal(
     <div ref={frameRef} className="topbar-expand" aria-hidden={!open}
-      style={{ left: rect.left, top: rect.top - 7, width: rect.width, pointerEvents: open ? 'auto' : 'none' }}>
-      {/* фон капли: нарисован один раз в полном размере, пружина растягивает его из ручки через scale —
-          видеокарта двигает без перерисовки (ширина/высота перерисовывали бы фон и тень на каждом кадре) */}
-      <motion.div className="topbar-drop" style={{ width: rect.width, height: bodyH + 7, transformOrigin: '50% 0' }}
+      style={{ left: rect.left, top: rect.top, width: rect.width }}>
+      <motion.div
+        className="topbar-glass-material topbar-drop"
+        style={{ height: fullHeight }}
         initial={false}
-        animate={open ? { scaleX: 1, scaleY: 1, opacity: 1 } : { scaleX: 36 / rect.width, scaleY: 4 / (bodyH + 7), opacity: 0 }}
-        transition={reduce ? { duration: 0 } : { ...(open ? FLOW_OPEN : FLOW_CLOSE), opacity: { duration: open ? 0.14 : 0.2, delay: open ? 0 : 0.22, ease: 'easeOut' } }}
-        onAnimationComplete={() => { if (!open) barRef.current?.classList.remove('topbar-joined') }} />
-      {/* содержимое — отдельным слоем поверх фона: не растягивается, только проявляется */}
-      <motion.div ref={bodyRef} className="topbar-expand-body" style={{ width: rect.width, transformOrigin: '50% 0' }}
+        animate={{ clipPath: `inset(0px 0px ${open ? 0 : bodyH}px 0px round 20px)` }}
+        transition={reduce ? { duration: 0 } : { duration: open ? 0.3 : 0.23, ease: [0.22, 1, 0.36, 1] }} />
+      <motion.div
+        ref={bodyRef}
+        className="topbar-expand-body"
+        style={{ top: rect.height, width: rect.width, pointerEvents: open ? 'auto' : 'none' }}
           initial={false} variants={reduce ? undefined : BODY}
           animate={reduce ? { opacity: open ? 1 : 0 } : open ? 'open' : 'closed'}>
           <div className="topbar-expand-head">

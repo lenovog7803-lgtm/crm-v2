@@ -565,6 +565,8 @@ function PartySearchSelect({ items, labelKey, value, onChange, placeholder }) {
 
 function PPLedgerModal({ type, entityId, entityName, onClose }) {
   const [entries, setEntries] = useState([])
+  const [loadError, setLoadError] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [ppNumber, setPpNumber] = useState('')
   const [ppDate, setPpDate] = useState(new Date().toISOString().slice(0, 10))
   const [amount, setAmount] = useState('')
@@ -575,7 +577,14 @@ function PPLedgerModal({ type, entityId, entityName, onClose }) {
   const deleteEntry = type === 'client' ? deleteClientPPEntry : deleteCarrierPPEntry
   const accentColor = type === 'client' ? 'var(--fg-1e9e5a)' : 'var(--fg-e0473b)'
 
-  const load = () => getLedger(entityId).then(r => setEntries(r.entries || []))
+  const load = () => {
+    setLoading(true)
+    setLoadError(false)
+    return getLedger(entityId)
+      .then(result => setEntries(result.entries || []))
+      .catch(() => setLoadError(true))
+      .finally(() => setLoading(false))
+  }
   useEffect(() => { load() }, [entityId, type])
 
   const total = entries.reduce((s, e) => s + Number(e.amount || 0), 0)
@@ -585,16 +594,25 @@ function PPLedgerModal({ type, entityId, entityName, onClose }) {
       show('Заполните номер ПП, дату и сумму', { type: 'error' })
       return
     }
-    await addEntry(entityId, {
-      pp_number: ppNumber.trim(), pp_date: ppDate, amount: Number(amount),
-    })
-    setPpNumber(''); setAmount('')
-    load()
+    try {
+      await addEntry(entityId, {
+        pp_number: ppNumber.trim(), pp_date: ppDate, amount: Number(amount),
+      })
+      setPpNumber('')
+      setAmount('')
+      await load()
+    } catch (error) {
+      show(error.message, { type: 'error' })
+    }
   }
 
   const remove = async (id) => {
-    await deleteEntry(entityId, id)
-    load()
+    try {
+      await deleteEntry(entityId, id)
+      await load()
+    } catch (error) {
+      show(error.message, { type: 'error' })
+    }
   }
 
   return (
@@ -616,18 +634,30 @@ function PPLedgerModal({ type, entityId, entityName, onClose }) {
         </div>
 
         <div style={{ maxHeight: '45vh', overflowY: 'auto' }}>
-          {entries.length === 0 ? (
-            <EmptyState compact title="Платежей пока нет" subtitle="Платежи появятся, когда вы отметите оплату в заявке" />
+          {loading ? (
+            <p role="status">Загружаю платежи…</p>
+          ) : loadError ? (
+            <div role="alert">Не удалось загрузить платежи. <button className="btn-ghost" onClick={load}>Повторить</button></div>
+          ) : entries.length === 0 ? (
+            <EmptyState compact title="Платежей пока нет" subtitle={type === 'client'
+              ? 'Укажите номер и дату ПП при внесении оплаты в заявку'
+              : 'Добавьте ПП перевозчика вручную'} />
           ) : entries.map(e => (
             <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderBottom: '1px solid var(--fill-2)' }}>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink)' }}>ПП № {e.pp_number}</div>
                 <div style={{ fontSize: 11, color: 'var(--text-3)' }}>{new Date(e.pp_date).toLocaleDateString('ru-RU')}</div>
+                {e.source && <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                  {e.order_numbers?.length ? `Заявки: ${e.order_numbers.join(', ')}` : 'Добавлено вручную'}
+                  {e.source === 'manual' && e.order_numbers?.length ? ' · Сумма из ручного журнала' : ''}
+                </div>}
               </div>
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: accentColor }}>
                 {Number(e.amount).toLocaleString('ru-RU')} Br
               </div>
-              <button aria-label="Закрыть" onClick={() => remove(e.id)} className="btn-bare" style={{ color: 'var(--fg-e0473b)', fontSize: 15 }}>×</button>
+              {e.source !== 'order' && (
+                <button aria-label={`Удалить ПП № ${e.pp_number}`} onClick={() => remove(e.id)} className="btn-bare" style={{ color: 'var(--fg-e0473b)', fontSize: 15 }}>×</button>
+              )}
             </div>
           ))}
         </div>

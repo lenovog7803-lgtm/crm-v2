@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useAuth } from '../AuthContext'
 import { initials } from '../utils'
 import { SlidingTabs } from './SlidingTabs'
-import { mouseOnly, haptic, rubberband } from '../motion'
+import { mouseOnly, haptic, rubberband, prefersReducedMotion } from '../motion'
 import { useSpringPill } from '../hooks/useSpringPill'
 import GlassBg from './GlassBg'
 import { PopNumber } from './Transitions'
@@ -175,6 +175,20 @@ const FLEET_NAV = [
   },
 ]
 
+// «Борта в управлении» — диспетчеризация чужих фур под комиссию
+const MANAGED_NAV = [
+  {
+    key: 'managed-dashboard', label: 'Дашборд',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+      </svg>
+    )
+  },
+  { key: 'managed-trips', label: 'Рейсы', icon: truckIcon },
+]
+
 // Managers only work leads and tasks — everything else (finance, clients,
 // carriers, admin) stays director-only until per-manager scoping exists for
 // those sections too. The business dashboard is director-only too (it's
@@ -221,24 +235,42 @@ export default function Sidebar({ page, expanded, onNav, onToggle, counts, onSig
   const isDirectorRole = profile.role === 'director' || profile.role === 'admin'
   const canFleet = isDirectorRole || profile.fleet_access === true
 
-  // Режим сайдбара: экспедирование / свой автопарк. Тумблер виден только
-  // тем, у кого есть доступ к автопарку; остальным сайдбар — как был.
   const [mode, setMode] = useState(() => {
-    try { return canFleet && localStorage.getItem('crm_mode') === 'fleet' ? 'fleet' : 'forwarding' }
-    catch { return 'forwarding' }
+    if (isDirectorRole && page.startsWith('managed-')) return 'managed'
+    try {
+      return canFleet && localStorage.getItem('crm_mode') === 'fleet' ? 'fleet' : 'forwarding'
+    } catch { return 'forwarding' }
   })
+  useEffect(() => {
+    if (isDirectorRole && page.startsWith('managed-')) setMode('managed')
+    else if (page.startsWith('fleet-') && canFleet) setMode('fleet')
+    else if (mode === 'managed') setMode('forwarding')
+  }, [page, isDirectorRole, canFleet, mode])
   useEffect(() => {
     try { localStorage.setItem('crm_mode', mode) } catch { /* private mode */ }
   }, [mode])
 
+  const modeScroller = useRef(null)
+  useLayoutEffect(() => {
+    const scroller = modeScroller.current
+    const selected = scroller?.querySelector('[role="radio"][aria-checked="true"]')
+    if (!selected) return
+    const bounds = scroller.getBoundingClientRect()
+    const tab = selected.getBoundingClientRect()
+    const target = tab.left < bounds.left ? tab.left - bounds.left
+      : tab.right > bounds.right ? tab.right - bounds.right : 0
+    if (target) scroller.scrollBy({ left: target, behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
+  }, [expanded, mode])
+
   const switchMode = (next) => {
     if (next === mode) return
     setMode(next)
-    onNav(next === 'fleet' ? 'fleet-trips' : 'dashboard')
+    onNav(next === 'fleet' ? 'fleet-trips' : next === 'managed' ? 'managed-dashboard' : 'dashboard')
   }
 
   const baseNavItems = profile.role === 'manager'
     ? [MANAGER_DASHBOARD_ITEM, ...NAV.filter(item => MANAGER_NAV_KEYS.includes(item.key))]
+    : (canFleet && mode === 'managed') ? MANAGED_NAV
     : (canFleet && mode === 'fleet') ? FLEET_NAV : NAV
 
   // ---- Свой порядок пунктов меню: зажать и перетащить (как иконки в iOS) ----
@@ -335,7 +367,8 @@ export default function Sidebar({ page, expanded, onNav, onToggle, counts, onSig
     (item.key === 'carriers' && page === 'carrier-detail') ||
     (item.key === 'fleet-trips' && (page === 'fleet-trip-detail' || page === 'fleet-order-detail')) ||
     (item.key === 'fleet-clients' && page === 'fleet-client-detail') ||
-    (item.key === 'fleet-dashboard' && page === 'fleet-analytics')
+    (item.key === 'fleet-dashboard' && page === 'fleet-analytics') ||
+    (item.key === 'managed-trips' && page === 'managed-trip-detail')
   )?.key
 
   useLayoutEffect(() => {
@@ -486,26 +519,37 @@ export default function Sidebar({ page, expanded, onNav, onToggle, counts, onSig
         })}
       </nav>
 
-      {/* Переключатель режима — только для директора / аккаунта с fleet_access */}
       {canFleet && expanded && (
-        <div className="sidebar-mode-switch" style={{ paddingTop: 12, borderTop: '1px solid rgba(var(--ink-rgb), 0.08)', marginBottom: 12 }}>
-          <SlidingTabs
-            options={[{ key: 'forwarding', label: 'Экспедиция' }, { key: 'fleet', label: 'Автопарк' }]}
-            value={mode}
-            onChange={switchMode}
-            fill
-          />
+        <div className="sidebar-mode-switch"
+          style={{ paddingTop: 12, borderTop: '1px solid rgba(var(--ink-rgb), 0.08)', marginBottom: 12 }}>
+          <div className="sidebar-mode-scroll" ref={modeScroller}
+            onWheel={e => {
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
+            }}>
+            <div className="sidebar-mode-track" data-three-modes={isDirectorRole}>
+              <SlidingTabs
+                options={[
+                  { key: 'forwarding', label: 'Экспедиция' },
+                  { key: 'fleet', label: 'Автопарк' },
+                  ...(isDirectorRole ? [{ key: 'managed', label: 'Борта' }] : []),
+                ]}
+                value={mode}
+                onChange={switchMode}
+                fill
+              />
+            </div>
+          </div>
         </div>
       )}
       {canFleet && !expanded && (
         <button
-          onClick={() => switchMode(mode === 'fleet' ? 'forwarding' : 'fleet')}
-          title={mode === 'fleet' ? 'К экспедированию' : 'К автопарку'}
+          onClick={() => switchMode(mode === 'forwarding' ? 'fleet' : mode === 'fleet' && isDirectorRole ? 'managed' : 'forwarding')}
+          title={mode === 'managed' ? 'К экспедированию' : mode === 'fleet' ? (isDirectorRole ? 'К бортам в управлении' : 'К экспедированию') : 'К автопарку'}
           style={{
             marginBottom: 10, height: 40, borderRadius: 12, border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: mode === 'fleet' ? 'rgba(var(--rgb-19-102-240), 0.1)' : 'rgba(var(--ink-rgb), 0.05)',
-            color: mode === 'fleet' ? 'var(--fg-1366f0)' : 'var(--text-secondary)',
+            background: 'var(--crm-glass-fill)', boxShadow: 'var(--crm-glass-rim)',
+            color: mode !== 'forwarding' ? 'var(--fg-1366f0)' : 'var(--text-secondary)',
           }}
         >
           {truckIcon}
