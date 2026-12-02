@@ -1,5 +1,6 @@
 import ModalScrim from './ModalScrim'
 import GlassDialog from './GlassDialog'
+import ReconciliationPreview from './ReconciliationPreview'
 import { useState, useEffect } from 'react'
 import { getOrders, getClients, getCarriers, getPaymentsIn, getPaymentsOut, createPaymentIn, createPaymentOut, deletePaymentIn, deletePaymentOut, generateReconciliation, getReconciliationHistory, getClientPPLedger, addClientPPEntry, deleteClientPPEntry, getCarrierPPLedger, addCarrierPPEntry, deleteCarrierPPEntry } from '../api'
 import { initials, getGradient, fmtDate, inPeriod } from '../utils'
@@ -47,6 +48,7 @@ export default function Finance({ refreshKey, period = 'all' }) {
   const [recPartyName, setRecPartyName] = useState('')
   const [recPeriod, setRecPeriod] = useState('month')
   const [recLoading, setRecLoading] = useState(false)
+  const [previewRequest, setPreviewRequest] = useState(null)
   const [recHistory, setRecHistory] = useState([])
   const [showLedger, setShowLedger] = useState(false)
 
@@ -132,14 +134,21 @@ export default function Finance({ refreshKey, period = 'all' }) {
     return { ...o, amt, balance, n: i + 1 }
   })
 
+  const reconciliationRequest = { type: recType, counterparty_id: recPartyId, counterparty_name: recPartyName, period: recPeriod }
+  const refreshReconciliationHistory = () => {
+    getReconciliationHistory({ counterparty_id: recPartyId, type: recType })
+      .then(result => setRecHistory(Array.isArray(result) ? result : result?.history || []))
+      .catch(() => {})
+  }
+
   const handleGenerateReconciliation = async () => {
     if (!recPartyId) return
     setRecLoading(true)
     try {
-      const result = await generateReconciliation({ type: recType, counterparty_id: recPartyId, counterparty_name: recPartyName, period: recPeriod })
+      const result = await generateReconciliation(reconciliationRequest)
       if (result?.doc_error) show('Акт сформирован без документа: ' + result.doc_error, { type: 'error' })
       else if (result?.url) { window.open(result.url, '_blank'); show(`Акт сформирован: ${result.counterparty_name || recPartyName}`, { type: 'success' }) }
-      getReconciliationHistory({ counterparty_id: recPartyId, type: recType }).then(r => setRecHistory(Array.isArray(r) ? r : (r?.history || []))).catch(() => {})
+      refreshReconciliationHistory()
     } catch (e) { console.error(e); show('Ошибка: ' + e.message, { type: 'error' }) }
     setRecLoading(false)
   }
@@ -411,6 +420,8 @@ export default function Finance({ refreshKey, period = 'all' }) {
               <option value="all">Всё время</option>
             </Select>
           </div>
+          <button type="button" className="btn-ghost" style={{ height: 36 }} disabled={recLoading || !recPartyId}
+            onClick={() => setPreviewRequest(reconciliationRequest)}>Предпросмотр</button>
           <button onClick={handleGenerateReconciliation} disabled={recLoading || !recPartyId} className="btn-primary" style={{ height: 36, opacity: recLoading ? 0.7 : 1 }}>{recLoading ? 'Генерация...' : 'Сформировать акт'}</button>
         </div>
         {recHistory.length > 0 && (
@@ -428,6 +439,11 @@ export default function Finance({ refreshKey, period = 'all' }) {
           </div>
         )}
       </div>
+
+      {previewRequest && (
+        <ReconciliationPreview request={previewRequest} onClose={() => setPreviewRequest(null)}
+          onGenerated={refreshReconciliationHistory} />
+      )}
 
       {/* Модалка — детали поступлений */}
       {showInModal && (
@@ -639,9 +655,7 @@ function PPLedgerModal({ type, entityId, entityName, onClose }) {
           ) : loadError ? (
             <div role="alert">Не удалось загрузить платежи. <button className="btn-ghost" onClick={load}>Повторить</button></div>
           ) : entries.length === 0 ? (
-            <EmptyState compact title="Платежей пока нет" subtitle={type === 'client'
-              ? 'Укажите номер и дату ПП при внесении оплаты в заявку'
-              : 'Добавьте ПП перевозчика вручную'} />
+            <EmptyState compact title="Платежей пока нет" subtitle="Укажите номер и дату ПП при внесении оплаты в заявку" />
           ) : entries.map(e => (
             <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderBottom: '1px solid var(--fill-2)' }}>
               <div style={{ flex: 1 }}>

@@ -1423,23 +1423,15 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 /* линза при перетаскивании — крупнее, как на демо glisse (Lift: 50 × 33 px) */
 :root .lg-segmented, :root .lg-tab-bar { --lg-lens-grow-x: 50px; --lg-lens-grow-y: 33px; }
 
-.desktop-sidebar.liquid-glass {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
+.desktop-sidebar {
+  position: relative;
   isolation: isolate;
 }
-.desktop-sidebar.liquid-glass::before, .desktop-sidebar.liquid-glass::after { display: none !important; }
 .desktop-sidebar .glass-bg {
-  position: absolute;
   inset: 0;
   border-radius: inherit;
   z-index: -1;
   pointer-events: none;
-  background: var(--crm-glass-fill);
-  -webkit-backdrop-filter: var(--crm-glass-filter);
-  backdrop-filter: var(--crm-glass-filter);
-  box-shadow: var(--crm-glass-rim);
 }
 
 /* переключатели как панель вкладок iOS 26: без серой дорожки — белое стекло с кромкой и мягкой тенью,
@@ -2536,4 +2528,59 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   background: rgba(var(--paper-rgb), 0.68);
   backdrop-filter: blur(14px);
   pointer-events: none;
+}
+
+.dash-modal.act-preview {
+  width: min(760px, 100%);
+  max-width: 760px;
+  padding: clamp(16px, 3vw, 26px);
+}
+
+.act-preview-head,
+.act-preview-row,
+.act-preview-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.act-preview-head { align-items: flex-start; margin-bottom: 14px; }
+.act-preview-head > div { min-width: 0; overflow-wrap: anywhere; }
+.act-preview-head > button { flex-shrink: 0; }
+.act-preview-head h2 { margin: 0; font-size: 19px; font-weight: 700; }
+.act-preview-muted { margin: 4px 0 0; color: var(--text-secondary); font-size: 13px; }
+.act-preview-row { padding-block: 9px; font-size: 13px; }
+.act-preview-row > span { min-width: 0; overflow-wrap: anywhere; }
+.act-preview-row strong { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.act-preview-row small { display: block; color: var(--text-secondary); font-size: 12px; }
+.act-preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin-block: 10px; }
+.act-preview-section { min-width: 0; }
+.act-preview-section h3 { margin: 0; padding-block: 5px 8px; font-size: 14px; font-weight: 650; }
+.act-preview-section > :is(details, .act-preview-row),
+.act-preview-balance { border-top: 1px solid rgba(var(--ink-rgb), 0.1); }
+.act-preview-section summary { cursor: pointer; list-style: none; }
+.act-preview-section summary::-webkit-details-marker { display: none; }
+.act-preview-section summary > span { position: relative; padding-inline-start: 14px; }
+.act-preview-section summary > span::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 1px;
+  top: 0.45em;
+  width: 5px;
+  height: 5px;
+  border-inline-end: 1px solid currentColor;
+  border-block-end: 1px solid currentColor;
+  transform: rotate(-45deg);
+}
+.act-preview-section details[open] > summary > span::before { transform: rotate(45deg); }
+.act-preview-allocations { margin: 0 0 6px; padding: 0 0 0 14px; color: var(--text-secondary); }
+.act-preview-allocations .act-preview-row { padding-block: 4px; }
+.act-preview-balance { padding-top: 13px; font-weight: 650; }
+.act-preview-balance strong { font-size: 16px; }
+.act-preview-error { margin: 8px 0 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.act-preview-actions { justify-content: flex-end; margin-top: 12px; }
+
+@media (max-width: 620px) {
+  .act-preview-grid { grid-template-columns: minmax(0, 1fr); }
 }

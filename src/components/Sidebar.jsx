@@ -408,18 +408,13 @@ export default function Sidebar({ page, expanded, onNav, onToggle, counts, onSig
   }
 
   return (
-    <aside className="desktop-sidebar liquid-glass" style={{
+    <aside className="desktop-sidebar" style={{
       width: expanded ? 240 : 68,
       minWidth: expanded ? 240 : 68,
       transition: 'width 0.2s ease, min-width 0.2s ease',
       display: 'flex',
       flexDirection: 'column',
-      background: 'rgba(var(--paper-rgb), 0.55)',
-      backdropFilter: 'blur(24px) saturate(180%)',
-      WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-      border: '1px solid rgba(255,255,255,calc(0.7 * var(--rim-k)))',
       borderRadius: 22,
-      boxShadow: 'inset 0 1px 0 rgba(255,255,255,calc(0.9 * var(--rim-k))), 0 14px 40px -22px rgba(20,30,55,0.2)',
       padding: '16px 12px',
       overflow: 'hidden',
       flexShrink: 0,

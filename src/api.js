@@ -146,7 +146,8 @@ export const deletePaymentIn = (id) => req(`/payments/in/${id}`, { method: 'DELE
 export const deletePaymentOut = (id) => req(`/payments/out/${id}`, { method: 'DELETE' });
 
 // Reconciliation
-export const generateReconciliation = (data) => req('/reconciliation/generate', { method: 'POST', body: JSON.stringify(data) });
+export const previewReconciliation = (data) => req('/reconciliation/preview', { method: 'POST', body: JSON.stringify(data) }, 0);
+export const generateReconciliation = (data) => req('/reconciliation/generate', { method: 'POST', body: JSON.stringify(data) }, 0);
 export const getReconciliationHistory = (params = {}) => req('/reconciliation/history?' + new URLSearchParams(params));
 
 // Client PP ledger — persistent payment list feeding the reconciliation act
