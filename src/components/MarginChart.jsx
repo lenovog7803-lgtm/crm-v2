@@ -10,18 +10,16 @@ import '../bklit/bklit.css'
 // dates — Date для каждой точки (день или первое число месяца), current/prev — маржа по точкам.
 const money = v => `${Math.round(v).toLocaleString('ru-RU')} Br`
 // шкала: 1,2K, а не «1k» дважды подряд
-const short = v => v >= 1000 ? `${String(+(v / 1000).toFixed(1)).replace('.', ',')}K` : String(Math.round(v))
+const short = v => Math.abs(v) >= 1000 ? `${String(+(v / 1000).toFixed(1)).replace('.', ',')}K` : String(Math.round(v))
 
 // labels — подписи точек для помесячных периодов («янв», «окт '25»); по дням — дата от Bklit
 export default function MarginChart({ dates, current, prev, labels, height = 230 }) {
   if (!dates.length) {
     return <div style={{ height, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>Нет данных за период</div>
   }
-  const hasPrev = prev?.some(v => v > 0)
-  // отрицательная маржа рисуется как 0 — площадь не уходит под ось; в подсказке — настоящее число
+  const hasPrev = prev?.some(v => v !== 0)
   const data = dates.map((date, i) => ({
-    date, cur: Math.max(0, current[i] || 0), prev: Math.max(0, prev?.[i] || 0),
-    curRaw: current[i] || 0, prevRaw: prev?.[i] || 0,
+    date, cur: current[i] || 0, prev: prev?.[i] || 0,
     ...(labels ? { label: labels[i] } : {}),
   }))
 
@@ -39,8 +37,8 @@ export default function MarginChart({ dates, current, prev, labels, height = 230
           // точка на кривой — цвета своей кривой (по умолчанию Bklit берёт цвет по порядку строк подсказки)
           dotColor={(_, line) => line.dataKey === 'cur' ? 'var(--chart-line-primary)' : 'var(--chart-line-secondary)'}
           rows={p => [
-          { color: 'var(--chart-line-primary)', label: 'Этот период', value: money(p.curRaw) },
-          ...(hasPrev ? [{ color: 'var(--chart-line-secondary)', label: 'Прошлый период', value: money(p.prevRaw) }] : []),
+          { color: 'var(--chart-line-primary)', label: 'Этот период', value: money(p.cur) },
+          ...(hasPrev ? [{ color: 'var(--chart-line-secondary)', label: 'Прошлый период', value: money(p.prev) }] : []),
         ]} />
       </AreaChart>
     </div>

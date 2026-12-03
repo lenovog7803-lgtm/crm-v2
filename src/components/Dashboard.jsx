@@ -20,8 +20,16 @@ const fmtMonthLabel = m => {
   return `${MONTH_RU[parseInt(mo) - 1]} ${y}`
 }
 
-function filterByPeriod(orders, period) {
-  return orders.filter(o => inPeriod(o.unload_date || o.load_date || o.created_at, period))
+const unloadDay = order => String(order.unload_date || '').slice(0, 10)
+const orderMargin = order => (Number(order.client_rate) || 0) - (Number(order.carrier_rate) || 0)
+
+function dashboardFinancialOrders(orders) {
+  return orders.filter(order => {
+    const day = unloadDay(order)
+    return !order.deleted && order.status !== 'cancelled'
+      && /^\d{4}-\d{2}-\d{2}$/.test(day)
+      && !Number.isNaN(Date.parse(day))
+  })
 }
 
 function getPrevPeriod(period) {
@@ -34,10 +42,10 @@ function getPrevPeriod(period) {
   return null
 }
 
-function calcStats(orders, period, apiData) {
-  const filtered = period === 'all' ? orders : filterByPeriod(orders, period)
-  const revenue = filtered.reduce((s, o) => s + (o.client_rate || 0), 0)
-  const cost = filtered.reduce((s, o) => s + (o.carrier_rate || 0), 0)
+function calcStats(orders, financialOrders, period, apiData) {
+  const filtered = financialOrders.filter(order => inPeriod(unloadDay(order), period))
+  const revenue = filtered.reduce((s, o) => s + (Number(o.client_rate) || 0), 0)
+  const cost = filtered.reduce((s, o) => s + (Number(o.carrier_rate) || 0), 0)
   const margin = revenue - cost
 
   const allDone = orders.filter(o => o.status === 'done' || o.status === 'delivered' || o.status === 'completed')
@@ -64,8 +72,8 @@ function calcStats(orders, period, apiData) {
     const key = o.client_name || (o.client_id ? `ID:${o.client_id}` : null)
     if (!key) return
     if (!clientMap[key]) clientMap[key] = { name: key, rev: 0, cost: 0, cnt: 0 }
-    clientMap[key].rev += o.client_rate || 0
-    clientMap[key].cost += o.carrier_rate || 0
+    clientMap[key].rev += Number(o.client_rate) || 0
+    clientMap[key].cost += Number(o.carrier_rate) || 0
     clientMap[key].cnt++
   })
   const topClients = Object.values(clientMap).sort((a, b) => b.rev - a.rev)
@@ -94,12 +102,12 @@ function calcStats(orders, period, apiData) {
   const carriersCount = apiData?.carriers_count || 0
 
   return {
-    revenue, cost, margin,
+    revenue, cost, margin, tripCount: filtered.length,
     clientDebt, carrierDebt, clientPaidPct, carrierPaidPct,
     active: activeOrders, done: deliveredOrders,
     clientsCount, carriersCount,
-    topClients: apiData?.top_clients?.length ? apiData.top_clients : topClients,
-    topByMargin: apiData?.top_clients_margin?.length ? apiData.top_clients_margin : topByMargin,
+    topClients,
+    topByMargin,
     topDebtors,
     debtorOrders,
     carrierDebtOrders,
@@ -119,10 +127,10 @@ function buildChartData(orders, period) {
     const days = Array.from({ length: daysInMonth }, (_, i) => i + 1)
 
     const byDay = {}
-    orders.filter(o => (o.load_date || o.unload_date || '').slice(0, 7) === key).forEach(o => {
-      const dateStr = o.load_date || o.unload_date || ''
+    orders.filter(o => unloadDay(o).slice(0, 7) === key).forEach(o => {
+      const dateStr = unloadDay(o)
       const d = parseInt(dateStr.slice(8, 10))
-      if (d >= 1) byDay[d] = (byDay[d] || 0) + ((o.client_rate || 0) - (o.carrier_rate || 0))
+      if (d >= 1) byDay[d] = (byDay[d] || 0) + orderMargin(o)
     })
 
     const prevMo = mo - 1
@@ -130,10 +138,10 @@ function buildChartData(orders, period) {
     const prevMoNorm = ((prevMo % 12) + 12) % 12
     const prevKey = `${prevYear}-${String(prevMoNorm + 1).padStart(2, '0')}`
     const prevByDay = {}
-    orders.filter(o => (o.load_date || o.unload_date || '').slice(0, 7) === prevKey).forEach(o => {
-      const dateStr = o.load_date || o.unload_date || ''
+    orders.filter(o => unloadDay(o).slice(0, 7) === prevKey).forEach(o => {
+      const dateStr = unloadDay(o)
       const d = parseInt(dateStr.slice(8, 10))
-      if (d >= 1) prevByDay[d] = (prevByDay[d] || 0) + ((o.client_rate || 0) - (o.carrier_rate || 0))
+      if (d >= 1) prevByDay[d] = (prevByDay[d] || 0) + orderMargin(o)
     })
 
     return {
@@ -151,12 +159,12 @@ function buildChartData(orders, period) {
     const months = Array.from({ length: 3 }, (_, i) => qStart + i)
     const byMonth = {}; const prevByMonth = {}
     orders.forEach(o => {
-      const dateStr = o.load_date || o.unload_date || ''
+      const dateStr = unloadDay(o)
       if (!dateStr) return
-      const d = new Date(dateStr)
+      const d = new Date(Number(dateStr.slice(0, 4)), Number(dateStr.slice(5, 7)) - 1, 1)
       if (isNaN(d)) return
       const key = d.getMonth()
-      const val = (o.client_rate || 0) - (o.carrier_rate || 0)
+      const val = orderMargin(o)
       if (d.getFullYear() === now.getFullYear()) byMonth[key] = (byMonth[key] || 0) + val
       else if (d.getFullYear() === now.getFullYear() - 1) prevByMonth[key] = (prevByMonth[key] || 0) + val
     })
@@ -172,11 +180,11 @@ function buildChartData(orders, period) {
   if (period === 'year') {
     const byMonth = {}; const prevByMonth = {}
     orders.forEach(o => {
-      const dateStr = o.load_date || o.unload_date || ''
+      const dateStr = unloadDay(o)
       if (!dateStr) return
-      const d = new Date(dateStr)
+      const d = new Date(Number(dateStr.slice(0, 4)), Number(dateStr.slice(5, 7)) - 1, 1)
       if (isNaN(d)) return
-      const val = (o.client_rate || 0) - (o.carrier_rate || 0)
+      const val = orderMargin(o)
       if (d.getFullYear() === now.getFullYear()) byMonth[d.getMonth()] = (byMonth[d.getMonth()] || 0) + val
       else if (d.getFullYear() === now.getFullYear() - 1) prevByMonth[d.getMonth()] = (prevByMonth[d.getMonth()] || 0) + val
     })
@@ -198,12 +206,12 @@ function buildChartData(orders, period) {
     const months = Array.from({ length: 3 }, (_, i) => qStart + i)
     const byMonth = {}; const prevByMonth = {}
     orders.forEach(o => {
-      const dateStr = o.load_date || o.unload_date || ''
+      const dateStr = unloadDay(o)
       if (!dateStr) return
-      const d = new Date(dateStr)
+      const d = new Date(Number(dateStr.slice(0, 4)), Number(dateStr.slice(5, 7)) - 1, 1)
       if (isNaN(d)) return
       const key = d.getMonth()
-      const val = (o.client_rate || 0) - (o.carrier_rate || 0)
+      const val = orderMargin(o)
       if (d.getFullYear() === year) byMonth[key] = (byMonth[key] || 0) + val
       else if (d.getFullYear() === year - 1) prevByMonth[key] = (prevByMonth[key] || 0) + val
     })
@@ -219,11 +227,11 @@ function buildChartData(orders, period) {
   // all — by month
   const byMonth = {}
   orders.forEach(o => {
-    const dateStr = o.load_date || o.unload_date || ''
+    const dateStr = unloadDay(o)
     if (!dateStr) return
     const m = dateStr.slice(0, 7)
     if (!/^\d{4}-\d{2}$/.test(m)) return
-    byMonth[m] = (byMonth[m] || 0) + ((o.client_rate || 0) - (o.carrier_rate || 0))
+    byMonth[m] = (byMonth[m] || 0) + orderMargin(o)
   })
   const months = Object.keys(byMonth).sort()
   return {
@@ -441,7 +449,7 @@ export default function Dashboard({ onNav, onOpenOrder, period = 'month', onMont
     if (preloadedOrders && preloadedOrders.length > 0) {
       setAllOrders(preloadedOrders)
       const months = [...new Set(
-        preloadedOrders.map(o => (o.unload_date || o.load_date || '').slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m))
+        preloadedOrders.map(o => unloadDay(o).slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m))
       )].sort().reverse()
       onMonthsLoaded && onMonthsLoaded(months)
     } else {
@@ -449,7 +457,7 @@ export default function Dashboard({ onNav, onOpenOrder, period = 'month', onMont
         const arr = Array.isArray(r) ? r : (r?.orders || r?.data || [])
         setAllOrders(arr)
         const months = [...new Set(
-          arr.map(o => (o.unload_date || o.load_date || '').slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m))
+          arr.map(o => unloadDay(o).slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m))
         )].sort().reverse()
         onMonthsLoaded && onMonthsLoaded(months)
       }).catch(() => {})
@@ -462,14 +470,15 @@ export default function Dashboard({ onNav, onOpenOrder, period = 'month', onMont
     getDashboard(period).then(d => setApiData(d)).catch(() => setApiData(null)).finally(() => setLoading(false))
   }, [period])
 
-  const stats = calcStats(allOrders, period, apiData)
-  const chart = buildChartData(allOrders, period)
+  const financialOrders = dashboardFinancialOrders(allOrders)
+  const stats = calcStats(allOrders, financialOrders, period, apiData)
+  const chart = buildChartData(financialOrders, period)
 
-  const { revenue, cost, margin, clientDebt, carrierDebt, clientPaidPct, carrierPaidPct, active, done, clientsCount, carriersCount,
+  const { revenue, cost, margin, tripCount, clientDebt, carrierDebt, clientPaidPct, carrierPaidPct, active, done, clientsCount, carriersCount,
     topClients, topByMargin, topDebtors, debtorOrders, carrierDebtOrders } = stats
 
   const prevPeriodKey = getPrevPeriod(period)
-  const prevStats = prevPeriodKey ? calcStats(allOrders, prevPeriodKey, null) : null
+  const prevStats = prevPeriodKey ? calcStats(allOrders, financialOrders, prevPeriodKey, null) : null
   const marginDiff = prevStats && prevStats.margin !== 0
     ? Math.round(((margin - prevStats.margin) / Math.abs(prevStats.margin)) * 100)
     : null
@@ -498,16 +507,8 @@ export default function Dashboard({ onNav, onOpenOrder, period = 'month', onMont
     getGoals(goalsMonth).then(g => setGoals(g || null)).catch(() => setGoals(null))
   }, [goalsMonth])
 
-  // "Чистая прибыль" on the hero card used to be recomputed locally as
-  // margin * 0.85 — a stale multiplier that doesn't match the backend's
-  // actual tax rate (TAX_RATE = 0.20, i.e. margin * 0.8), and calculated
-  // over a looser order set (any date field, cancelled orders included)
-  // than /goals' profit_fact (strict unload_date within the month, no
-  // cancelled orders). That's why this card and "Цели месяца" disagreed.
-  // When the real per-month figure is available, use it directly — one
-  // source of truth instead of two formulas that can drift apart.
-  const netProfit = (goals && goalsMonth) ? goals.profit_fact : margin * 0.8
-
+  const taxRate = apiData?.tax_rate ?? 0.20
+  const netProfit = margin - Math.max(0, margin) * taxRate
 
   // при первом открытии ждём и цели — чтобы всё проявилось разом, а не цели вдогонку
   const waitGoals = !!goalsMonth && goals === undefined && !shownOnce.current
@@ -573,8 +574,8 @@ export default function Dashboard({ onNav, onOpenOrder, period = 'month', onMont
             <span style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,0.72)' }}>BYN</span>
           </div>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.72)', marginTop: 6 }}>
-            <span>Ставка клиента − ставка перевозчика</span>
-            {chart.prev?.some(value => value > 0) && (
+            <span>Ставка клиента − ставка перевозчика · по выгрузке</span>
+            {chart.prev?.some(value => value !== 0) && (
               <span className="dashboard-chart-legend">
                 <span>Текущий период</span>
                 <span>Прошлый период</span>
@@ -591,7 +592,7 @@ export default function Dashboard({ onNav, onOpenOrder, period = 'month', onMont
               <div style={{ fontWeight: 600, fontSize: isMobile ? 14 : 16, fontVariantNumeric: 'tabular-nums' }}><CountUp value={revenue} format={v => `${Math.round(v).toLocaleString('ru-RU')} BYN`} /></div>
             </div>
             <div>
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', marginBottom: 2 }}>Чистая прибыль</div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', marginBottom: 2 }}>Прибыль после расчётного налога</div>
               <div style={{ fontWeight: 600, fontSize: isMobile ? 14 : 16, color: '#D2FFE6', fontVariantNumeric: 'tabular-nums' }}><CountUp value={netProfit} format={v => `${Math.round(v).toLocaleString('ru-RU')} BYN`} /></div>
             </div>
           </div>
@@ -641,9 +642,9 @@ export default function Dashboard({ onNav, onOpenOrder, period = 'month', onMont
             <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
             {goals ? <GoalsRings size={isMobile ? 112 : 150} onEdit={key => { setEditingGoal(key); setGoalInput(String(goals[`${key}_goal`] ?? '')) }}
               items={[
-                { key: 'profit', label: 'Прибыль', fact: goals.profit_fact, goal: goals.profit_goal, color: '#04769F', fmt: v => `${Math.round(v).toLocaleString('ru-RU')} BYN` },
-                { key: 'trips', label: 'Рейсы', fact: goals.trips_fact, goal: goals.trips_goal, color: '#0593C6', fmt: v => Math.round(v) },
-                { key: 'margin', label: 'Маржа/рейс', fact: goals.margin_fact, goal: goals.margin_goal, color: '#6CCBEB', fmt: v => `${Math.round(v).toLocaleString('ru-RU')} BYN` },
+                { key: 'profit', label: 'Прибыль', fact: netProfit, goal: goals.profit_goal, color: '#04769F', fmt: v => `${Math.round(v).toLocaleString('ru-RU')} BYN` },
+                { key: 'trips', label: 'Рейсы', fact: tripCount, goal: goals.trips_goal, color: '#0593C6', fmt: v => Math.round(v) },
+                { key: 'margin', label: 'Маржа/рейс', fact: tripCount ? margin / tripCount : 0, goal: goals.margin_goal, color: '#6CCBEB', fmt: v => `${Math.round(v).toLocaleString('ru-RU')} BYN` },
                 { key: 'new_clients', label: 'Новые клиенты', fact: goals.new_clients_fact, goal: goals.new_clients_goal, color: '#DB3996', fmt: v => Math.round(v) },
               ]} /> : <div style={{ height: 112 }} />}
             </div>

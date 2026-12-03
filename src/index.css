@@ -2590,3 +2590,26 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   .manager-create { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .manager-create > button { grid-column: 1 / -1; }
 }
+
+/* A separate glass layer keeps filters and popovers above the card surface. */
+@media not (prefers-reduced-transparency: reduce) {
+  .app-root .scroll-area :is(.card, .ios-widget, .ios-list, .kanban-card):not(.grad-card) {
+    position: relative;
+    isolation: isolate;
+    background: transparent !important;
+  }
+
+  .app-root .scroll-area :is(.card, .ios-widget, .ios-list, .kanban-card):not(.grad-card)::after {
+    content: '';
+    display: block !important;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--crm-glass-fill) !important;
+    -webkit-backdrop-filter: var(--crm-glass-filter);
+    backdrop-filter: var(--crm-glass-filter);
+    box-shadow: var(--crm-glass-rim);
+  }
+}
