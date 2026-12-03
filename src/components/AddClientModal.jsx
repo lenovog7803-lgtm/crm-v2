@@ -5,11 +5,6 @@ import Select from './Select'
 import { iosConfirm } from './IOSAlert'
 import { findBankByAccount, findBankByBik, parseRequisites, formatPhone, formatIBAN } from '../utils'
 
-const sectionLabel = {
-  fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--ink)',
-  marginBottom: 2,
-}
-
 export default function AddClientModal({ onClose, onSuccess }) {
   const [form, setForm] = useState({
     name: '', contact_person: '', phone: '', email: '',
@@ -204,16 +199,7 @@ export default function AddClientModal({ onClose, onSuccess }) {
             </span>
           </div>
         ) : (
-          <div
-            className="ios-form-group"
-            style={{
-              padding: 14,
-              background: 'linear-gradient(180deg, rgba(var(--paper-rgb), 0.95) 0%, rgba(var(--paper-rgb), 0.8) 100%)',
-              border: '0.5px solid rgba(var(--rgb-19-102-240), 0.3)',
-              boxShadow: '0 8px 24px -6px rgba(var(--rgb-19-102-240), 0.15)',
-              borderRadius: 18,
-            }}
-          >
+          <div className="dialog-form-section dialog-form-divider">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                 <span style={{
@@ -308,11 +294,11 @@ export default function AddClientModal({ onClose, onSuccess }) {
         )}
       </div>
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <form className="dialog-form" onSubmit={handleSubmit}>
 
         {/* Основное */}
-        <div className="ios-form-group">
-          <div style={sectionLabel}>Основное</div>
+        <div className="dialog-form-section">
+          <h2 className="dialog-form-heading">Основное</h2>
           <div className="form-field">
             <label className="form-label">Наименование</label>
             <input className="form-input" placeholder="ООО «Компания»" value={form.name} onChange={e => set('name', e.target.value)} required />
@@ -340,8 +326,8 @@ export default function AddClientModal({ onClose, onSuccess }) {
         </div>
 
         {/* Реквизиты */}
-        <div className="ios-form-group">
-          <div style={sectionLabel}>Реквизиты</div>
+        <div className="dialog-form-section">
+          <h2 className="dialog-form-heading">Реквизиты</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 }}>
             <div className="form-field">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -419,8 +405,8 @@ export default function AddClientModal({ onClose, onSuccess }) {
         </div>
 
         {/* Банковские реквизиты */}
-        <div className="ios-form-group">
-          <div style={sectionLabel}>Банковские реквизиты</div>
+        <div className="dialog-form-section">
+          <h2 className="dialog-form-heading">Банковские реквизиты</h2>
           <div className="form-field">
             <label className="form-label">Расчётный счёт (IBAN)</label>
             <input
@@ -444,8 +430,8 @@ export default function AddClientModal({ onClose, onSuccess }) {
         </div>
 
         {/* Доп */}
-        <div className="ios-form-group">
-          <div style={sectionLabel}>Дополнительно</div>
+        <div className="dialog-form-section">
+          <h2 className="dialog-form-heading">Дополнительно</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 }}>
             <div className="form-field">
               <label className="form-label">Груз</label>

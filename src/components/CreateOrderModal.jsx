@@ -66,7 +66,7 @@ function routeStats(orders, from, to, excludeId) {
 
 function SectionTitle({ title }) {
   return (
-    <h2 className="order-form-heading">{title}</h2>
+    <h2 className="dialog-form-heading">{title}</h2>
   )
 }
 
@@ -269,10 +269,10 @@ export default function CreateOrderModal({ onClose, onSuccess, initialData, edit
   return (
     <ModalOverlay onClose={handleClose}>
       <ModalHeader title={isEdit ? 'Редактировать заявку' : 'Новая заявка'} onClose={handleClose} />
-      <form className="order-form" onSubmit={handleSubmit}>
+      <form className="dialog-form" onSubmit={handleSubmit}>
 
         {/* 1. Стороны */}
-        <div className="order-form-section">
+        <div className="dialog-form-section">
           <SectionTitle title="Стороны" />
           <Grid2>
             <Field label="Клиент">
@@ -299,7 +299,7 @@ export default function CreateOrderModal({ onClose, onSuccess, initialData, edit
         </div>
 
         {/* 2. Маршрут */}
-        <div className="order-form-section">
+        <div className="dialog-form-section">
           <SectionTitle title="Маршрут" />
           <Grid2>
             <Field label="Откуда">
@@ -322,7 +322,7 @@ export default function CreateOrderModal({ onClose, onSuccess, initialData, edit
         </div>
 
         {/* 3. Даты */}
-        <div className="order-form-section">
+        <div className="dialog-form-section">
           <SectionTitle title="Даты" />
           <Grid2>
             <Field label="Загрузка">
@@ -335,7 +335,7 @@ export default function CreateOrderModal({ onClose, onSuccess, initialData, edit
         </div>
 
         {/* 4. Финансы */}
-        <div className="order-form-section">
+        <div className="dialog-form-section">
           <SectionTitle title="Финансы" />
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)', gap: 12 }}>
             <Field label="Клиент платит, Br">
@@ -356,7 +356,7 @@ export default function CreateOrderModal({ onClose, onSuccess, initialData, edit
         </div>
 
         {/* 5. ТС и водитель */}
-        <div className="order-form-section">
+        <div className="dialog-form-section">
           <SectionTitle title="ТС и водитель" />
           <Field label="Номер, тип ТС, ФИО и телефон водителя">
             <input value={form.vehicle_info} onChange={e => upd('vehicle_info', e.target.value)}
@@ -375,7 +375,7 @@ export default function CreateOrderModal({ onClose, onSuccess, initialData, edit
         </div>
 
         {/* 6. Примечания */}
-        <div className="order-form-section">
+        <div className="dialog-form-section">
           <SectionTitle title="Примечания" />
           <textarea value={form.notes} onChange={e => upd('notes', e.target.value)}
             placeholder="Дополнительная информация..."

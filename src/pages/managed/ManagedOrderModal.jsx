@@ -240,10 +240,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
 
         {/* Блок быстрой вставки текста и AI-разбора */}
         {parseOpen && (
-          <div style={{
-            background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
-            borderRadius: 12, padding: 14, marginBottom: 18,
-          }}>
+          <div className="dialog-form-section dialog-form-divider" style={{ marginBottom: 18 }}>
             <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink)', marginBottom: 6 }}>
               Автозаполнение заявки
             </div>
@@ -473,11 +470,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
           </div>
 
           {/* Сумма фрахта и Тип оплаты */}
-          <div style={{
-            background: 'rgba(var(--ink-rgb), 0.02)',
-            border: '1px solid rgba(var(--ink-rgb), 0.08)',
-            borderRadius: 12, padding: 14,
-          }}>
+          <div className="dialog-form-section dialog-form-divider">
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.8fr', gap: 12, alignItems: 'center' }}>
               <Field label="Сумма фрахта (₽)">
                 <input
@@ -503,7 +496,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
               </Field>
             </div>
 
-            <div style={{ marginTop: 12 }}>
+            <div>
               <Field label="Сроки оплаты">
                 <input
                   value={form.payment_terms}

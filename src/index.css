@@ -853,13 +853,6 @@ input[type="number"] {
 /* длинный номер/название в шапке — в одну строку с многоточием */
 .ios-title, .ios-subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* iOS 26: группа полей в форме — белая карточка на сером листе («Настройки») */
-.ios-form-group {
-  display: flex; flex-direction: column; gap: 12px;
-  background: rgba(var(--paper-rgb), 0.75); border-radius: 20px; padding: 16px;
-  box-shadow: inset 0 0 0 1px rgba(14,23,38,0.05);
-}
-
 /* ===== iOS 26: календарь ===== */
 .date-input { cursor: pointer; text-align: left; gap: 8px; }
 .ios-cal {
@@ -1316,7 +1309,7 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
       linear-gradient(180deg, rgba(var(--paper-rgb), 0.46) 0%, rgba(var(--paper-rgb), 0.34) 100%) !important;
   }
   /* группы полей — лёгкая стеклянная подложка с тонкой светлой кромкой */
-  .modal-panel .ios-form-group, .dash-modal .ios-list {
+  .dash-modal .ios-list {
     background: rgba(var(--paper-rgb), 0.22) !important; border: none !important; border-radius: 20px;
     box-shadow: inset 0 1px 0 rgba(255,255,255,calc(0.8 * var(--rim-k))), inset 0 0 0 1px rgba(255,255,255,calc(0.45 * var(--rim-k))) !important;
   }
@@ -1324,12 +1317,12 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   .app-root .modal-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([data-plain]),
   .app-root .modal-panel textarea:not([data-plain]),
   .app-root .modal-panel .apple-select:not(.status-pill) {
-    background: rgba(var(--paper-rgb), 0.5) !important; border: none !important; border-radius: 14px !important;
+    background: var(--dialog-field-fill, var(--surface)) !important; border: 1px solid rgba(var(--ink-rgb), 0.13) !important; border-radius: 12px !important;
     box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), 0.06), inset 0 1px 2px rgba(20,30,55,0.05) !important;
   }
   .app-root .modal-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([data-plain]):focus,
   .app-root .modal-panel textarea:not([data-plain]):focus {
-    background: rgba(var(--paper-rgb), 0.9) !important; box-shadow: 0 0 0 3.5px rgba(var(--rgb-19-102-240), 0.18) !important;
+    box-shadow: 0 0 0 3.5px rgba(var(--rgb-19-102-240), 0.18) !important;
   }
 }
 :root[data-theme="dark"] .ios-cal { background: rgba(40,42,48,0.62) !important; }
@@ -1354,11 +1347,11 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 .ios-alert-scrim { background: rgba(var(--paper-rgb), 0.14) !important; backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); }
 @media (min-width: 769px) {
   .app-root .dash-modal input:not([type="checkbox"]):not([type="radio"]):not([data-plain]) {
-    background: rgba(var(--paper-rgb), 0.5) !important; border: none !important; border-radius: 14px !important;
+    background: var(--dialog-field-fill, var(--surface)) !important; border: 1px solid rgba(var(--ink-rgb), 0.13) !important; border-radius: 12px !important;
     box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), 0.06), inset 0 1px 2px rgba(20,30,55,0.05) !important;
   }
   .app-root .dash-modal input:not([type="checkbox"]):not([type="radio"]):not([data-plain]):focus {
-    background: rgba(var(--paper-rgb), 0.9) !important; box-shadow: 0 0 0 3.5px rgba(var(--rgb-19-102-240), 0.18) !important;
+    box-shadow: 0 0 0 3.5px rgba(var(--rgb-19-102-240), 0.18) !important;
   }
 }
 /* выпадающие меню, уведомления, календарь — прозрачность как у эталонных окон */
@@ -1490,12 +1483,12 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   .app-root .dash-form input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([data-plain]),
   .app-root .dash-form textarea:not([data-plain]),
   .app-root .dash-form .apple-select:not(.status-pill) {
-    background: rgba(var(--paper-rgb), 0.5) !important; border: none !important; border-radius: 14px !important;
+    background: var(--dialog-field-fill, var(--surface)) !important; border: 1px solid rgba(var(--ink-rgb), 0.13) !important; border-radius: 12px !important;
     box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), 0.06), inset 0 1px 2px rgba(20,30,55,0.05) !important;
   }
   .app-root .dash-form input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([data-plain]):focus,
   .app-root .dash-form textarea:not([data-plain]):focus {
-    background: rgba(var(--paper-rgb), 0.9) !important; box-shadow: 0 0 0 3.5px rgba(var(--rgb-19-102-240), 0.18) !important;
+    box-shadow: 0 0 0 3.5px rgba(var(--rgb-19-102-240), 0.18) !important;
   }
 }
 
@@ -1641,15 +1634,15 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 .glass-dialog :is(button.btn-icon, button.call-close, button.ios-sheet-close)[aria-label="Закрыть"]:hover {
   background: rgba(var(--ink-rgb), 0.15);
 }
-.glass-dialog :is(.ios-form-group, .call-sheet) {
+.glass-dialog .call-sheet {
   background: rgba(var(--dialog-tint), 0.9) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 .app-root .glass-dialog :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, .apple-select):not([data-plain], .status-pill) {
   color: var(--ink);
-  background: var(--surface) !important;
-  border: 1px solid var(--line) !important;
+  background: var(--dialog-field-fill, var(--surface)) !important;
+  border: 1px solid rgba(var(--ink-rgb), 0.13) !important;
   border-radius: 12px !important;
   box-shadow: none !important;
 }
@@ -2614,25 +2607,26 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   }
 }
 
-.order-form {
+.dialog-form {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.order-form-section {
+.dialog-form-section {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
 }
 
-.order-form-section + .order-form-section {
+.dialog-form-section + .dialog-form-section,
+.dialog-form-divider {
   border-top: 1px solid rgba(var(--ink-rgb), 0.12);
   padding-top: 16px;
 }
 
-.order-form-heading {
+.dialog-form-heading {
   margin: 0;
   color: var(--ink);
   font-size: 15px;
@@ -2640,8 +2634,10 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 }
 
 @media not (prefers-reduced-transparency: reduce) {
-  .app-root .modal-panel.glass-dialog .order-form .order-form-section :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, .apple-select):not([data-plain], .status-pill) {
-    background: rgba(var(--ink-rgb), 0.045) !important;
-    border-color: rgba(var(--ink-rgb), 0.13) !important;
-  }
+  .glass-dialog { --dialog-field-fill: rgba(var(--ink-rgb), 0.045); }
+}
+
+.glass-dialog.leads-call-modal .lead-desk .call-sheet {
+  background: transparent !important;
+  box-shadow: none !important;
 }

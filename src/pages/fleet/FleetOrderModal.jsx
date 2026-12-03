@@ -20,10 +20,7 @@ export function fmtDate(v) {
 
 const Field = ({ label, children }) => <div><label style={labelSt}>{label}</label>{children}</div>
 const Grid2 = ({ children }) => <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12 }}>{children}</div>
-const SectionTitle = ({ title }) => (
-  <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.01em' }}>{title}</div>
-)
-const vehLabel = v => [v?.model, v?.plate || v?.plate_truck].filter(Boolean).join(', ')
+const SectionTitle = ({ title }) => <h2 className="dialog-form-heading">{title}</h2>
 
 const SECTIONS = [
   { title: 'МАРШРУТ', fields: [
@@ -112,8 +109,8 @@ export function FleetOrderModal({ tripId, direction, order, trip, onClose, onSav
         {dir ? <span style={{ color: 'var(--text-tertiary)', fontFamily: 'var(--font-sys)', fontWeight: 500, marginLeft: 10 }}>{dir === 'forward' ? 'прямой' : 'обратка'}</span> : null}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <div className="ios-form-group">
+      <div className="dialog-form">
+        <div className="dialog-form-section">
           <SectionTitle title="Клиент" />
           <Field label="Клиент">
             <Select style={iStyle} value={form.client_id} onChange={e => set('client_id', e.target.value)}>
@@ -123,7 +120,7 @@ export function FleetOrderModal({ tripId, direction, order, trip, onClose, onSav
           </Field>
         </div>
 
-        <div className="ios-form-group">
+        <div className="dialog-form-section">
           <SectionTitle title="ТС И водитель" />
           <Field label="ТС И водитель — из рейса, автоматически">
             <div style={{ ...iStyle, height: 'auto', minHeight: 38, padding: '9px 12px', display: 'flex', alignItems: 'center', color: 'var(--text-secondary)', background: 'rgba(var(--ink-rgb), 0.03)' }}>
@@ -133,7 +130,7 @@ export function FleetOrderModal({ tripId, direction, order, trip, onClose, onSav
         </div>
 
         {SECTIONS.map(sec => (
-          <div key={sec.title} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div key={sec.title} className="dialog-form-section">
             <SectionTitle title={sec.title} />
             <Grid2>
               {sec.fields.map(f => (

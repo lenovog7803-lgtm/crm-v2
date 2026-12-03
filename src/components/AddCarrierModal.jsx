@@ -5,11 +5,6 @@ import Select from './Select'
 import { iosConfirm, confirmNoDuplicates } from './IOSAlert'
 import { findBankByAccount, findBankByBik, parseRequisites, formatPhone, formatIBAN } from '../utils'
 
-const sectionLabel = {
-  fontSize: 17, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--ink)',
-  marginBottom: 2,
-}
-
 export default function AddCarrierModal({ onClose, onSuccess }) {
   const [form, setForm] = useState({
     company_name: '', contact_person: '', driver_name: '', phone: '', unp: '',
@@ -228,16 +223,7 @@ export default function AddCarrierModal({ onClose, onSuccess }) {
             </span>
           </div>
         ) : (
-          <div
-            className="ios-form-group"
-            style={{
-              padding: 14,
-              background: 'linear-gradient(180deg, rgba(var(--paper-rgb), 0.95) 0%, rgba(var(--paper-rgb), 0.8) 100%)',
-              border: '0.5px solid rgba(var(--rgb-19-102-240), 0.3)',
-              boxShadow: '0 8px 24px -6px rgba(var(--rgb-19-102-240), 0.15)',
-              borderRadius: 18,
-            }}
-          >
+          <div className="dialog-form-section dialog-form-divider">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                 <span style={{
@@ -332,11 +318,11 @@ export default function AddCarrierModal({ onClose, onSuccess }) {
         )}
       </div>
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <form className="dialog-form" onSubmit={handleSubmit}>
 
         {/* Основное */}
-        <div className="ios-form-group">
-          <div style={sectionLabel}>Основное</div>
+        <div className="dialog-form-section">
+          <h2 className="dialog-form-heading">Основное</h2>
           <div className="form-field">
             <label className="form-label">Наименование</label>
             <input className="form-input" placeholder="ИП Иванов / ООО «ТрансЛайн»" value={form.company_name} onChange={e => set('company_name', e.target.value)} required />
@@ -368,8 +354,8 @@ export default function AddCarrierModal({ onClose, onSuccess }) {
         </div>
 
         {/* Реквизиты */}
-        <div className="ios-form-group">
-          <div style={sectionLabel}>Реквизиты компании</div>
+        <div className="dialog-form-section">
+          <h2 className="dialog-form-heading">Реквизиты компании</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12 }}>
             <div className="form-field">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -450,8 +436,8 @@ export default function AddCarrierModal({ onClose, onSuccess }) {
         </div>
 
         {/* Банковские реквизиты */}
-        <div className="ios-form-group">
-          <div style={sectionLabel}>Банковские реквизиты</div>
+        <div className="dialog-form-section">
+          <h2 className="dialog-form-heading">Банковские реквизиты</h2>
           <div className="form-field">
             <label className="form-label">Расчётный счёт (IBAN)</label>
             <input
@@ -462,7 +448,7 @@ export default function AddCarrierModal({ onClose, onSuccess }) {
               onBlur={() => set('rs', formatIBAN(form.rs))}
             />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr)', gap: 12 }}>
             <div className="form-field">
               <label className="form-label">БИК</label>
               <input className="form-input" placeholder="BAPBBY2X" value={form.bik} onChange={e => set('bik', e.target.value)} />
@@ -475,8 +461,8 @@ export default function AddCarrierModal({ onClose, onSuccess }) {
         </div>
 
         {/* ТС */}
-        <div className="ios-form-group">
-          <div style={sectionLabel}>Транспорт</div>
+        <div className="dialog-form-section">
+          <h2 className="dialog-form-heading">Транспорт</h2>
           <div className="form-field">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <label className="form-label">Тип ТС (данные авто, водителя, паспорт, тел.)</label>
