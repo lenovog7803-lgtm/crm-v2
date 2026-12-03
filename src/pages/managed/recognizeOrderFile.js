@@ -4,7 +4,12 @@ import russianAsset from '@tesseract.js-data/rus/4.0.0_best_int/rus.traineddata.
 import pdfWorkerAsset from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
 const assetCache = 'crm-managed-recognition'
-let resources
+let pdfResources
+let ocrResources
+let ocrWorker
+let ocrIdleTimer
+let ocrQueue = Promise.resolve()
+let reportProgress
 
 async function loadAsset(url) {
   const request = new URL(url, location.href)
@@ -45,102 +50,162 @@ function languageWorker(workerUrl, dictionary, dictionaryRequest) {
   `)
 }
 
-export function prepareOrderRecognition() {
-  resources ??= Promise.all([
-    import('tesseract.js'),
-    import('pdfjs-dist'),
-    ...scripts.map(loadScript),
-    loadAsset(russianAsset).then(response => response.blob()),
-  ]).then(([ocr, pdf, worker, core, pdfWorker, dictionary]) => {
-    const langPath = new URL('/crm-offline-ocr', location.href).href
-    return { ocr, pdf, workerPath: languageWorker(worker, dictionary, `${langPath}/rus.traineddata.gz`), core, pdfWorker, langPath }
-  }).catch(error => {
-    resources = undefined
-    throw error
-  })
-  return resources
+function preparePdf() {
+  pdfResources ??= Promise.all([import('pdfjs-dist'), loadScript(scripts[2])])
+    .catch(error => {
+      pdfResources = undefined
+      throw error
+    })
+  return pdfResources
 }
 
-async function imageCanvas(file, longSide, contrast) {
-  const url = URL.createObjectURL(file)
-  try {
-    const image = new Image()
-    image.src = url
-    await image.decode()
-    const scale = longSide / Math.max(image.naturalWidth, image.naturalHeight)
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(image.naturalWidth * scale)
-    canvas.height = Math.round(image.naturalHeight * scale)
-    const context = canvas.getContext('2d')
-    context.fillStyle = '#fff'
-    context.fillRect(0, 0, canvas.width, canvas.height)
-    context.filter = `grayscale(1) contrast(${contrast})`
-    context.drawImage(image, 0, 0, canvas.width, canvas.height)
-    return canvas
-  } finally {
-    URL.revokeObjectURL(url)
+function prepareOcr() {
+  ocrResources ??= Promise.all([
+    import('tesseract.js'),
+    loadScript(scripts[0]),
+    loadScript(scripts[1]),
+    loadAsset(russianAsset).then(response => response.blob()),
+  ]).then(([ocr, worker, core, dictionary]) => {
+    const langPath = new URL('/crm-offline-ocr', location.href).href
+    return { ocr, workerPath: languageWorker(worker, dictionary, langPath + '/rus.traineddata.gz'), core, langPath }
+  }).catch(error => {
+    ocrResources = undefined
+    throw error
+  })
+  return ocrResources
+}
+
+export function prepareOrderRecognition() {
+  return Promise.all([preparePdf(), prepareOcr()])
+}
+
+function releaseWorker() {
+  const worker = ocrWorker
+  ocrWorker = undefined
+  return worker?.terminate().catch(() => {})
+}
+
+function readImage(image, onProgress, options) {
+  // A worker processes one image at a time. Reuse it for consecutive files
+  // without keeping the language model in memory indefinitely.
+  const scan = ocrQueue.then(async () => {
+    clearTimeout(ocrIdleTimer)
+    reportProgress = onProgress
+    try {
+      if (!ocrWorker) {
+        const { ocr, workerPath, core, langPath } = await prepareOcr()
+        ocrWorker = await new Promise((resolve, reject) => {
+          ocr.createWorker('rus', 1, {
+            workerPath,
+            workerBlobURL: false,
+            corePath: core + '#core.js',
+            langPath,
+            cacheMethod: 'none',
+            errorHandler: reject,
+            logger: ({ status, progress }) => {
+              if (status === 'recognizing text') reportProgress?.(Math.round(progress * 100))
+            },
+          }).then(resolve, reject)
+        })
+      }
+      return (await ocrWorker.recognize(image, options)).data.text
+    } catch (error) {
+      await releaseWorker()
+      throw error
+    } finally {
+      reportProgress = undefined
+      ocrIdleTimer = setTimeout(releaseWorker, 60000)
+    }
+  })
+  ocrQueue = scan.catch(() => {})
+  return scan
+}
+
+function imageCanvas(image, longSide, contrast) {
+  const scale = longSide / Math.max(image.naturalWidth, image.naturalHeight)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(image.naturalWidth * scale)
+  canvas.height = Math.round(image.naturalHeight * scale)
+  const context = canvas.getContext('2d')
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  context.filter = 'grayscale(1) contrast(' + contrast + ')'
+  context.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas
+}
+
+function clearTableLines(canvas) {
+  const { width, height } = canvas
+  const context = canvas.getContext('2d')
+  const pixels = context.getImageData(0, 0, width, height)
+  const { data } = pixels
+  // Long straight strokes are borders, not glyphs. Remove them before
+  // Tesseract groups the rows, especially where a label touches a rule.
+  const scan = (across, along, stepAcross, stepAlong) => {
+    const minLength = Math.max(50, Math.ceil(along * 0.045))
+    for (let row = 0; row < across; row += 1) {
+      let start = 0
+      for (let pos = 0; pos <= along; pos += 1) {
+        const offset = (row * stepAcross + pos * stepAlong) * 4
+        if (pos < along && data[offset] < 175 && data[offset + 1] < 175 && data[offset + 2] < 175) continue
+        if (pos - start >= minLength) {
+          for (let i = start; i < pos; i += 1) {
+            const index = (row * stepAcross + i * stepAlong) * 4
+            data[index] = data[index + 1] = data[index + 2] = 255
+          }
+        }
+        start = pos + 1
+      }
+    }
   }
+  scan(width, height, 1, width)
+  scan(height, width, width, 1)
+  context.putImageData(pixels, 0, 0)
 }
 
 export async function recognizeOrderFile(file, onProgress) {
-  const { ocr, pdf, workerPath, core, pdfWorker, langPath } = await prepareOrderRecognition()
-  let worker
-  let reportPageProgress = onProgress
-  const readImage = async image => {
-    worker ??= await new Promise((resolve, reject) => {
-      ocr.createWorker('rus', 1, {
-        workerPath,
-        workerBlobURL: false,
-        corePath: `${core}#core.js`,
-        langPath,
-        cacheMethod: 'none',
-        errorHandler: reject,
-        logger: ({ status, progress }) => {
-          if (status === 'recognizing text') reportPageProgress?.(Math.round(progress * 100))
-        },
-      }).then(resolve, reject)
-    })
-    return (await worker.recognize(image)).data.text
+  if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
+    if (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|bmp)$/i.test(file.name)) {
+      throw new Error('Выберите PDF или изображение')
+    }
+
+    const url = URL.createObjectURL(file)
+    try {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      const text = await readImage(imageCanvas(image, 2600, 1.15), percent => onProgress?.(Math.round(percent / 2)))
+      const verificationText = await readImage(imageCanvas(image, 2200, 1.3), percent => onProgress?.(50 + Math.round(percent / 2)))
+      return { text, verificationText }
+    } finally {
+      URL.revokeObjectURL(url)
+    }
   }
 
+  const [pdf, pdfWorker] = await preparePdf()
+  pdf.GlobalWorkerOptions.workerSrc = pdfWorker
+  const task = pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()), useWasm: false })
   try {
-    if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) {
-      if (!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|bmp)$/i.test(file.name)) {
-        throw new Error('Выберите PDF или изображение')
+    const doc = await task.promise
+    const pages = []
+    for (let i = 1; i <= doc.numPages; i += 1) {
+      const page = await doc.getPage(i)
+      const content = await page.getTextContent()
+      const text = content.items.map(item => item.str ? item.str + (item.hasEOL ? '\n' : ' ') : '').join('')
+      if (text.trim().length > 40) {
+        pages.push(text)
+        continue
       }
-      reportPageProgress = percent => onProgress?.(Math.round(percent / 2))
-      const text = await readImage(await imageCanvas(file, 2600, 1.15))
-      reportPageProgress = percent => onProgress?.(50 + Math.round(percent / 2))
-      const verificationText = await readImage(await imageCanvas(file, 2200, 1.3))
-      return { text, verificationText }
+      const viewport = page.getViewport({ scale: 2.5 })
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.ceil(viewport.width)
+      canvas.height = Math.ceil(viewport.height)
+      await page.render({ canvas, viewport }).promise
+      clearTableLines(canvas)
+      pages.push(await readImage(canvas, percent => onProgress?.(Math.round(((i - 1) * 100 + percent) / doc.numPages)), { tessedit_pageseg_mode: 11 }))
     }
-
-    pdf.GlobalWorkerOptions.workerSrc = pdfWorker
-    const task = pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()), useWasm: false })
-    try {
-      const doc = await task.promise
-      const pages = []
-      for (let i = 1; i <= doc.numPages; i += 1) {
-        const page = await doc.getPage(i)
-        const content = await page.getTextContent()
-        const text = content.items.map(item => item.str ? item.str + (item.hasEOL ? '\n' : ' ') : '').join('')
-        if (text.trim().length > 40) {
-          pages.push(text)
-          continue
-        }
-        const viewport = page.getViewport({ scale: 2.5 })
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.ceil(viewport.width)
-        canvas.height = Math.ceil(viewport.height)
-        await page.render({ canvas, viewport }).promise
-        reportPageProgress = percent => onProgress?.(Math.round(((i - 1) * 100 + percent) / doc.numPages))
-        pages.push(await readImage(canvas))
-      }
-      return { text: pages.join('\n\n') }
-    } finally {
-      await task.destroy()
-    }
+    return { text: pages.join('\n\n') }
   } finally {
-    await worker?.terminate()
+    await task.destroy()
   }
 }

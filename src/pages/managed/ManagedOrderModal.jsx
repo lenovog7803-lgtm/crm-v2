@@ -158,17 +158,28 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
     }
   }
 
-  const handlePaste = (e) => {
-    const items = e.clipboardData?.items
-    if (!items) return
-    for (const item of items) {
-      if (item.type.startsWith('image/')) {
-        e.preventDefault()
-        const file = item.getAsFile()
-        if (file) processFile(file)
-        return
-      }
+  const handlePaste = (event) => {
+    const file = [...(event.clipboardData?.files || [])].find(item =>
+      item.type === 'application/pdf' || item.type.startsWith('image/')
+      || /\.(?:pdf|jpe?g|png|webp|bmp)$/i.test(item.name))
+    if (file) {
+      event.preventDefault()
+      processFile(file)
     }
+  }
+
+  const handleFileDrag = event => {
+    if (!event.dataTransfer.types.includes('Files')) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = parsing ? 'none' : 'copy'
+  }
+
+  const handleFileDrop = event => {
+    const file = event.dataTransfer.files[0]
+    if (!file) return
+    event.preventDefault()
+    event.stopPropagation()
+    processFile(file)
   }
 
   const save = async (e) => {
@@ -201,6 +212,8 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
       <GlassDialog
         onDismiss={onClose} label="Заявка на рейс"
         onPaste={handlePaste}
+        onDragOver={handleFileDrag}
+        onDrop={handleFileDrop}
         className="dash-modal dash-form"
         style={{ maxWidth: 540, padding: 26, maxHeight: '90vh', overflowY: 'auto' }}
       >
@@ -245,8 +258,11 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
               }} />
             <button type="button" className="btn-ghost" disabled={parsing}
               onClick={() => fileInput.current?.click()} style={{ marginBottom: 8 }}>
-              {parsing ? `Читаю файл${progress === null ? '…' : ` · ${progress}%`}` : 'Выбрать PDF или фото'}
+              {parsing ? `Распознаю файл${progress === null ? '…' : ` · ${progress}%`}` : 'Выбрать PDF или фото'}
             </button>
+            {!parsing && <span style={{ fontSize: 12, marginInlineStart: 8, color: 'var(--text-secondary)' }}>
+              или перетащите файл в это окно
+            </span>}
             {parseError && <p role="alert" style={{ fontSize: 12, color: 'var(--fg-e0473b)' }}>{parseError}</p>}
             <textarea
               autoFocus

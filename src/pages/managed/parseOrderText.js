@@ -20,14 +20,21 @@ function number(value) {
 function deliveryDates(text) {
   // The form prints the order date in the title and the actual times in separate rows.
   const scheduled = Array.from(text.matchAll(new RegExp(`Дата[ \\t]*и[ \\t]*время[^\\d\\n]*${dateParts}`, 'gi')), toISODate).filter(Boolean)
-  const forLabel = label => toISODate(text.match(new RegExp(`${label}(?:[ \\t]|[:—–-]){0,12}(?:Дата и время[^\\d\\n]*)?${dateParts}`, 'i')))
+  const forLabel = label => {
+    const prefix = `${label}(?:[ \\t]|[:—–|-]){0,12}(?:Дата и время[^\\d\\n]*)?`
+    const range = text.match(new RegExp(`${prefix}(\\d{1,2})\\s*[-–—]\\s*${dateParts}`, 'i'))
+    return (range && toISODate([range[0], range[1], range[3], range[4]]))
+      || toISODate(text.match(new RegExp(prefix + dateParts, 'i')))
+  }
   return {
-    load_date: forLabel('(?:Дата загрузки|Погрузка|Загрузка)') || scheduled[0],
-    unload_date: forLabel('(?:Дата выгрузки|Выгрузка|Разгрузка)') || scheduled[1],
+    load_date: forLabel('(?:Дата (?:за|по)грузки|Погрузка|Загрузка)') || scheduled[0],
+    unload_date: forLabel('(?:Дата (?:вы|раз)грузки|Выгрузка|Разгрузка)') || scheduled[1],
   }
 }
 
 function endpoints(text) {
+  const tableRoute = text.match(/(?:^|\n)\s*\|?\s*маршрут перевозки\s*[:|]?\s*([А-ЯЁ][а-яё]+)\s*[-–—→]\s*([А-ЯЁ][а-яё]+)(?=[\s|]|$)/iu)
+  if (tableRoute) return { route_from: tableRoute[1], route_to: tableRoute[2] }
   const prepared = text.replace(/^(\s*Маршрут[^\n]*?)\s+\+\s+/gim, '$1 → ')
   const match = prepared.match(/(?:^|\n)(?:Маршрут[\s:—–-]*)?([А-ЯЁ][а-яё]+(?:[ -][А-ЯЁ][а-яё]+)*) *(?:[(\{][^\n)}]*[)}])? *(?:→|->|—|–|\s-\s)[ ,_>»]*([А-ЯЁ][а-яё]+(?:[ -][А-ЯЁ][а-яё]+)*)/m)
   return { route_from: match?.[1], route_to: match?.[2] }
@@ -83,11 +90,14 @@ function stopPhones(text) {
 
 export function parseOrderText(value) {
   const text = value.normalize('NFKC').replace(/\r/g, '').replace(/[ \t]+/g, ' ')
-  const orderNumber = firstGroup(text, /(?:договор[- ]заявка|заявка|поручение)\s*(?:№|N[°ºoо0]?[.]?|#)\s*([\wа-яё/-]*\d[\wа-яё/-]*(?:\s+от\s+\d{1,2}[./]\d{1,2}[./]\d{2,4})?)/iu)
+  const orderNumber = firstGroup(text, /(?:договор\s*[-–—]\s*заявка|заявка|поручение)(?:\s+на\s+разовую\s+перевозку)?\s*(?:№|N[°ºoо0]?[.]?|#)\s*([\wа-яё/-]*\d[\wа-яё/-]*(?:\s+от\s+\d{1,2}[./]\d{1,2}[./]\d{2,4})?)/iu)
   const paymentLine = text.match(/(?:^|\n)[^\n]*?(?:стоимость|ставка|фрахт)[ :—–|\-]*\n? *([\d][\d ]*(?:[.,]\d+)?) *(?:руб\.?|RUB|₽)([^\n]*)/iu)
     || text.match(/(?:^|\n) *([\d][\d ]*(?:[.,]\d+)?) *(?:руб\.?|RUB|₽)([^\n]*)/iu)
   const terms = paymentLine?.[2]?.split(/(?:[.]\s+)?почтовый адрес/i)[0].trim().replace(/\b7\s+6\/д(?=[\s.,])/g, '7 б/д')
   const tax = terms && (/без\s+ндс/i.test(terms) ? 'cash' : /(?:с|включая|в\s*т\.?\s*ч\.?)\s+ндс/i.test(terms) ? 'vat' : undefined)
+  const tableRate = firstGroup(text, /(?:^|\n)\s*\|?\s*ставка перевозки\s*[:|]?\s*([\d][\d ]*(?:[.,]\d+)?)\s*(?:\([^\n)]*\)\s*)?(?:руб(?:лей|ля)?\.?|RUB|₽)/iu)
+  const tableTerms = firstGroup(text, /(?:^|\n)\s*\|?\s*условия оплаты\s*[:|]?\s*([^\n]+)/iu)
+  const cargoRow = text.match(/(?:^|\n)[^\n]*?вес груза[. :|]*([^\n/]+)\s*\/\s*([\d ]+(?:[.,]\d+)?)\s*кг\s*\/\s*(\d+(?:[.,]\d+)?)\s*(?:кб|куб|м[3³])/iu)
   const weight = firstGroup(text, /вес(?:\s+брутто)?\s*[:.]?\s*(?:т\s*[.:]?\s*)?(\d+(?:[.,]\d+)?)\s*(?:тонн|т)(?![а-яё])/iu)
   const volume = firstGroup(text, /об[ъь][её]м\s*[:.]?\s*(\d+(?:[.,]\d+)?)\s*(?:м\s*[30°оo®е]|куб)/iu)
   const cargo = firstGroup(text, /(?:^|\n)груз[ :—–-]+([^\n]+?)(?=\s+вес(?=\s|[:.])|\n|$)/iu)
@@ -100,12 +110,12 @@ export function parseOrderText(value) {
     ...stopPhones(text),
     ...endpoints(text),
     ...deliveryDates(text),
-    cargo,
-    weight_tons: number(weight),
-    volume_m3: number(volume),
-    rate: number(paymentLine?.[1]),
-    payment_type: tax,
-    payment_terms: terms || undefined,
+    cargo: cargo || cargoRow?.[1]?.trim(),
+    weight_tons: weight ? number(weight) : cargoRow ? number(cargoRow[2]) / 1000 : undefined,
+    volume_m3: number(volume || cargoRow?.[3]),
+    rate: number(tableRate || paymentLine?.[1]),
+    payment_type: tableTerms && /налич/i.test(tableTerms) ? 'cash' : tax,
+    payment_terms: tableTerms || terms || undefined,
   }
 }
 
