@@ -9,8 +9,8 @@ export default function GoalsRings({ items, onEdit, size = 112 }) {
   const [hovered, setHovered] = useState(null)
   // кольцо не может быть длиннее круга — перевыполнение рисуем полным, а цифры пишем настоящие
   const rings = [...items].reverse()  // у Bklit первое кольцо внутреннее — «Прибыль» делаем внешним
-  const data = rings.map(g => ({ label: g.label, value: Math.min(g.fact, g.goal || 0), maxValue: g.goal || 1, color: g.color }))
-  const pct = g => (g.goal > 0 ? Math.round((g.fact / g.goal) * 100) : 0)
+  const data = rings.map(g => ({ label: g.label, value: Math.min(g.fact ?? 0, g.goal || 0), maxValue: g.goal || 1, color: g.color }))
+  const pct = g => (g.goal > 0 ? Math.round(((g.fact ?? 0) / g.goal) * 100) : 0)
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 20, width: '100%' }}>
@@ -30,7 +30,7 @@ export default function GoalsRings({ items, onEdit, size = 112 }) {
             <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
               <span style={{ display: 'block', fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 600 }}>{g.label}</span>
               <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {g.fmt(g.fact)} <span style={{ fontWeight: 500, color: 'var(--text-tertiary)' }}>/ {g.fmt(g.goal)}</span>
+                {g.fmt(g.fact ?? 0)} <span style={{ fontWeight: 500, color: 'var(--text-tertiary)' }}>/ {g.fmt(g.goal ?? 0)}</span>
               </span>
             </span>
             <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>{pct(g)}%</span>

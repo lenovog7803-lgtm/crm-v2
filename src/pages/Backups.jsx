@@ -190,13 +190,13 @@ export default function Backups() {
 
   return (
     <div>
-      <div style={{ marginBottom: 16, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+      <div style={{ marginBottom: 16, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 20, color: 'var(--ink)' }}>Резервные копии</div>
           <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>Автоматический снимок раз в сутки, хранятся последние 30</div>
         </div>
         {!forbidden && (
-          <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxWidth: '100%' }}>
             <button
               onClick={doPreview}
               disabled={previewing} className="btn-ghost"

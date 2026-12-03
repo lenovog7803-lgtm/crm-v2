@@ -431,7 +431,7 @@ export default function AddClientModal({ onClose, onSuccess }) {
               onBlur={() => set('bank_account', formatIBAN(form.bank_account))}
             />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 2fr)', gap: 12 }}>
             <div className="form-field">
               <label className="form-label">БИК</label>
               <input className="form-input" placeholder="AKBBBY2X" value={form.bank_bik} onChange={e => set('bank_bik', e.target.value)} />

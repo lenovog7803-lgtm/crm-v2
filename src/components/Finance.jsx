@@ -228,10 +228,11 @@ export default function Finance({ refreshKey, period = 'all' }) {
 
       {/* Payments — ручные записи с ПП и датой */}
       <div className="card" style={{ padding: '20px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: showAdd ? 12 : 14, flexWrap: 'wrap' }}>
+        <div className="payment-tools" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: showAdd ? 12 : 14, flexWrap: 'wrap' }}>
           <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 14, color: 'var(--ink)', flex: 1 }}>Платежи <span className="finance-payment-note">по дате платежа</span></div>
           <SlidingTabs
             options={[{ key: 'all', label: 'Все' }, { key: 'income', label: 'Поступления' }, { key: 'expense', label: 'Списания' }]}
+            fill={isMobile}
             value={typeFilter}
             onChange={k => { setTypeFilter(k); setShowAll(false) }}
           />

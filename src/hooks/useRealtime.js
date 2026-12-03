@@ -14,8 +14,10 @@ export function useRealtime(onEvent) {
   useEffect(() => {
     let closed = false
     let pingTimer = null
+    let retryTimer = null
 
     function connect() {
+      if (closed) return
       // сервер пускает в живые обновления только вошедших
       const ws = new WebSocket(`${WS_URL}?token=${encodeURIComponent(getToken() || '')}`)
       wsRef.current = ws
@@ -26,7 +28,8 @@ export function useRealtime(onEvent) {
       }
       ws.onclose = () => {
         if (closed) return
-        setTimeout(connect, retryRef.current)
+        clearInterval(pingTimer)
+        retryTimer = setTimeout(connect, retryRef.current)
         retryRef.current = Math.min(retryRef.current * 1.5, 15000)
       }
       ws.onerror = () => ws.close()
@@ -39,6 +42,7 @@ export function useRealtime(onEvent) {
     connect()
     return () => {
       closed = true
+      clearTimeout(retryTimer)
       clearInterval(pingTimer)
       wsRef.current?.close()
     }

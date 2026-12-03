@@ -444,7 +444,7 @@ export default function Kudir() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 16, flexWrap: 'wrap' }}>
         <h1 style={{ fontFamily: 'var(--font-sys)', fontSize: 20, fontWeight: 800, color: 'var(--ink)', margin: 0 }}>КУДиР</h1>
         <SlidingTabs options={TABS} value={tab} onChange={setTab} />
       </div>

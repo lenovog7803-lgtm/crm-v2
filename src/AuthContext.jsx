@@ -29,7 +29,17 @@ export function AuthProvider({ children }) {
       const saved = localStorage.getItem('crm_user');
       const savedUsername = localStorage.getItem('crm_username');
       const tokenPayload = decodeTokenPayload(t);
-      const parsedSaved = saved ? JSON.parse(saved) : null;
+      let parsedSaved
+      try {
+        parsedSaved = JSON.parse(saved)
+        if (!parsedSaved || typeof parsedSaved.role !== 'string') throw new Error('Invalid profile')
+      } catch {
+        setToken('')
+        localStorage.removeItem('crm_user')
+        localStorage.removeItem('crm_username')
+        setLoading(false)
+        return
+      };
       const profile = {
         ...(parsedSaved || {}),
         ...(savedUsername && USER_PROFILES[savedUsername] ? USER_PROFILES[savedUsername] : {}),

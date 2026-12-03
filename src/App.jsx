@@ -113,7 +113,7 @@ function MainApp() {
   const [page, setPage] = useState(() =>
     linkedOrder ? 'order-detail'
       : linked === 'mailing' && isDirector ? 'mailing'
-      : linked === 'carriers' && isDirector ? 'carriers'
+      : ['carriers', 'clients', 'plan', 'chats', 'dashboard'].includes(linked) && isDirector ? linked
       : ['managed-dashboard', 'managed-trips'].includes(linked) && isDirector ? linked
       : ['orders', 'finance', 'tasks', 'leads'].includes(linked) && (!isManager || MANAGER_PAGES.includes(linked)) ? linked
       : isManager ? 'my-dashboard' : (fleetMode && isDirector ? 'fleet-trips' : managedMode && isDirector ? 'managed-dashboard' : 'dashboard')
@@ -218,7 +218,9 @@ function MainApp() {
   // go: with only one real history entry, swiping back just reloaded the
   // document instead of moving between in-app pages. Pushing a history
   // entry on every navigation gives that gesture somewhere to land.
-  const pushNavState = (next) => window.history.pushState(next, '')
+  const pushNavState = next => window.history.pushState({
+    selectedFleetTripId, selectedFleetClientId, selectedFleetOrderId, fleetOrderReturn, ...next,
+  }, '')
 
   const openOrder = id => {
     setSelectedOrderId(id); setPage('order-detail'); setSearch('')
@@ -234,15 +236,15 @@ function MainApp() {
   }
   const openFleetTrip = id => {
     setSelectedFleetTripId(id); setPage('fleet-trip-detail'); setSearch('')
-    pushNavState({ page: 'fleet-trip-detail', selectedOrderId: null, selectedClientId: null, selectedCarrierId: null })
+    pushNavState({ page: 'fleet-trip-detail', selectedFleetTripId: id, selectedOrderId: null, selectedClientId: null, selectedCarrierId: null })
   }
   const openFleetClient = id => {
     setSelectedFleetClientId(id); setPage('fleet-client-detail'); setSearch('')
-    pushNavState({ page: 'fleet-client-detail', selectedOrderId: null, selectedClientId: null, selectedCarrierId: null })
+    pushNavState({ page: 'fleet-client-detail', selectedFleetClientId: id, selectedOrderId: null, selectedClientId: null, selectedCarrierId: null })
   }
   const openFleetOrder = (id, from = 'fleet-trip-detail') => {
     setSelectedFleetOrderId(id); setFleetOrderReturn(from); setPage('fleet-order-detail'); setSearch('')
-    pushNavState({ page: 'fleet-order-detail', selectedOrderId: null, selectedClientId: null, selectedCarrierId: null })
+    pushNavState({ page: 'fleet-order-detail', selectedFleetOrderId: id, fleetOrderReturn: from, selectedOrderId: null, selectedClientId: null, selectedCarrierId: null })
   }
   const openManagedTrip = id => {
     setSelectedManagedTripId(id); setPage('managed-trip-detail'); setSearch('')
@@ -276,6 +278,11 @@ function MainApp() {
     const onPopState = (e) => {
       if (!e.state) return
       setPage(e.state.page)
+      setSearch(loadPageSearch(e.state.page))
+      setSelectedFleetTripId(e.state.selectedFleetTripId ?? null)
+      setSelectedFleetClientId(e.state.selectedFleetClientId ?? null)
+      setSelectedFleetOrderId(e.state.selectedFleetOrderId ?? null)
+      setFleetOrderReturn(e.state.fleetOrderReturn ?? 'fleet-trip-detail')
       setSelectedOrderId(e.state.selectedOrderId ?? null)
       setSelectedClientId(e.state.selectedClientId ?? null)
       setSelectedCarrierId(e.state.selectedCarrierId ?? null)

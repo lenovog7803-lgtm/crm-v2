@@ -202,7 +202,7 @@ function UsersTab() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <form onSubmit={handleCreate} className="card" style={{ padding: 18, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr) auto', gap: 10, alignItems: 'end' }}>
+      <form onSubmit={handleCreate} className="card manager-create" style={{ padding: 18, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr) auto', gap: 10, alignItems: 'end' }}>
         <div>
           <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-2b)', paddingLeft: 4, marginBottom: 5 }}>Логин</div>
           <input style={inputStyle} value={form.login} onChange={e => set('login', e.target.value)} placeholder="ivan_m" required />

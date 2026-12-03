@@ -409,7 +409,7 @@ export default function Sidebar({ page, expanded, onNav, onToggle, counts, onSig
 
   return (
     <aside className="desktop-sidebar" style={{
-      width: expanded ? 240 : 68,
+      width: expanded ? (isDirectorRole ? 274 : 240) : 68,
       minWidth: expanded ? 240 : 68,
       transition: 'width 0.2s ease, min-width 0.2s ease',
       display: 'flex',

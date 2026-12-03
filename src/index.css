@@ -304,7 +304,7 @@ input[type="number"] {
   /* Grids → single column */
   .detail-grid { grid-template-columns: minmax(0, 1fr) !important; }
   .dashboard-stat-grid { grid-template-columns: 1fr 1fr !important; }
-  .dashboard-big-grid { grid-template-columns: 1fr !important; }
+  .dashboard-big-grid { grid-template-columns: minmax(0, 1fr) !important; }
 
   /* Cards: slightly tighter radius */
   .card { border-radius: 18px !important; }
@@ -2583,4 +2583,10 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 
 @media (max-width: 620px) {
   .act-preview-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.payment-tools > .glass-tabs-fill { order: 1; min-width: 0; }
+@media (max-width: 768px) {
+  .manager-create { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .manager-create > button { grid-column: 1 / -1; }
 }
