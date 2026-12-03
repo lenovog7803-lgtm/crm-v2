@@ -2613,3 +2613,35 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
     box-shadow: var(--crm-glass-rim);
   }
 }
+
+.order-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.order-form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.order-form-section + .order-form-section {
+  border-top: 1px solid rgba(var(--ink-rgb), 0.12);
+  padding-top: 16px;
+}
+
+.order-form-heading {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+@media not (prefers-reduced-transparency: reduce) {
+  .app-root .modal-panel.glass-dialog .order-form .order-form-section :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, .apple-select):not([data-plain], .status-pill) {
+    background: rgba(var(--ink-rgb), 0.045) !important;
+    border-color: rgba(var(--ink-rgb), 0.13) !important;
+  }
+}
