@@ -17,11 +17,48 @@ function number(value) {
   return value === undefined ? undefined : Number(value.replace(/\s/g, '').replace(',', '.'))
 }
 
+const monthNames = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ')
+
+function normalizeDates(text) {
+  return text.replace(/\b(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+(\d{4})/gi,
+    (_, day, month, year) => [day, monthNames.indexOf(month.toLowerCase()) + 1, year].join('.'))
+    .replace(/\b(20\d{2})-(\d{2})-(\d{2})\b/g, '$3.$2.$1')
+}
+
+function labeledValue(text, pattern) {
+  return firstGroup(text, new RegExp(`(?:^|\\n) *\\|? *(?:${pattern}) *[:|–—-] *([^\\n]+)`, 'i'))
+}
+
+function stopDetails(text) {
+  const details = {}
+  let side
+  for (const rawLine of text.split('\n')) {
+    const line = rawLine.trim().replace(/^\|\s*/, '')
+    const marker = line.match(/^(?:\d+\s+место\s*[:.]?\s*\()?((?:по|за|вы|раз)грузк[аиуе])(?=[\s:).—–-]|$)/i)
+    if (marker) side = /^(?:по|за)/i.test(marker[1]) ? 'from' : 'to'
+    const address = line.match(/^адрес\s+((?:по|за|вы|раз)грузки)(?:\s+и\s+конт[.\s]*лицо)?\s*[:|—–]?\s*(.+)$/i)
+    if (address) {
+      side = /^(?:по|за)/i.test(address[1]) ? 'from' : 'to'
+      details[`address_${side}`] ||= address[2].trim()
+    } else if (/^(?:\d+\.\s*(?:цена|предоставленный)|перевозчик|заказчик|водитель|условия оплаты|ставка перевозки)/i.test(line)) {
+      side = undefined
+    }
+    if (!side) continue
+    const suffix = side === 'from' ? 'load_date' : 'unload_date'
+    if (marker) details[suffix] ||= toISODate(line.match(new RegExp(dateParts)))
+    if (address || /^контакт(?:ное лицо)?\s*[:|—–-]|^тел(?:ефон)?\.?\s*[:|]/i.test(line)) {
+      const field = side === 'from' ? 'pickup_phone' : 'delivery_phone'
+      details[field] ||= firstPhone(line)
+    }
+  }
+  return details
+}
+
 function deliveryDates(text) {
   // The form prints the order date in the title and the actual times in separate rows.
   const scheduled = Array.from(text.matchAll(new RegExp(`Дата[ \\t]*и[ \\t]*время[^\\d\\n]*${dateParts}`, 'gi')), toISODate).filter(Boolean)
   const forLabel = label => {
-    const prefix = `${label}(?:[ \\t]|[:—–|-]){0,12}(?:Дата и время[^\\d\\n]*)?`
+    const prefix = `${label}(?:[ \\t]|[:—–|-]){0,12}(?:Дата(?: и время)?[ \\t:]*)?`
     const range = text.match(new RegExp(`${prefix}(\\d{1,2})\\s*[-–—]\\s*${dateParts}`, 'i'))
     return (range && toISODate([range[0], range[1], range[3], range[4]]))
       || toISODate(text.match(new RegExp(prefix + dateParts, 'i')))
@@ -33,16 +70,29 @@ function deliveryDates(text) {
 }
 
 function endpoints(text) {
-  const tableRoute = text.match(/(?:^|\n)\s*\|?\s*маршрут перевозки\s*[:|]?\s*([А-ЯЁ][а-яё]+)\s*[-–—→]\s*([А-ЯЁ][а-яё]+)(?=[\s|]|$)/iu)
-  if (tableRoute) return { route_from: tableRoute[1], route_to: tableRoute[2] }
+  const labeled = labeledValue(text, 'маршрут(?: перевозки)?')
+    || firstGroup(text, /(?:^|\n) *\|? *маршрут перевозки +([^\n]+)/iu)
+  const route = labeled?.replace(/\([^)]*\)/g, '').trim().split(/\s*(?:→|->|⇒|—|–|\s-\s|\s+в\s+)\s*|(?<=[а-яё])-(?=[А-ЯЁ])/u)
+  if (route?.length === 2) {
+    const cities = route.map(city => city.trim().replace(/^(?:г(?:ород)?[. ]+|д(?:еревня)?[. ]+)/i, '').trim())
+    if (cities.every(city => /^[А-ЯЁа-яё][А-ЯЁа-яё -]*$/u.test(city))) return { route_from: cities[0], route_to: cities[1] }
+  }
+  const compact = text.match(/^ *(?:г\. ?)?([А-ЯЁ][а-яё]+)-(?:г\. ?)?([А-ЯЁ][а-яё]+) *(?=\n|$)/u)
+  if (compact) return { route_from: compact[1], route_to: compact[2] }
+  const routeFrom = labeledValue(text, 'откуда|город (?:по|за)грузки')
+  const routeTo = labeledValue(text, 'куда|город (?:вы|раз)грузки')
+  if (routeFrom || routeTo) return { route_from: routeFrom, route_to: routeTo }
   const prepared = text.replace(/^(\s*Маршрут[^\n]*?)\s+\+\s+/gim, '$1 → ')
   const match = prepared.match(/(?:^|\n)(?:Маршрут[\s:—–-]*)?([А-ЯЁ][а-яё]+(?:[ -][А-ЯЁ][а-яё]+)*) *(?:[(\{][^\n)}]*[)}])? *(?:→|->|—|–|\s-\s)[ ,_>»]*([А-ЯЁ][а-яё]+(?:[ -][А-ЯЁ][а-яё]+)*)/m)
   return { route_from: match?.[1], route_to: match?.[2] }
 }
 
 function customerContact(text) {
+  const legalName = firstGroup(text, /(?:^|\n) *(?:Общество с ограниченной ответственностью|ООО)\s*["«]([^"»]+)["»]\s*,?\s*именуем(?:ое|ый)\s+(?:в\s+дальнейшем|далее)\s+["«]?заказчик/i)
+  const client = labeledValue(text, 'клиент')
+  const fallbackName = legalName ? `ООО «${legalName}»` : client?.split(/[,;] *(?:тел|контакт)/i, 1)[0]
   const start = text.match(/(?:^|\n) *заказчик(?: +перевозчик)?[ :—–-]*/i)
-  if (!start) return {}
+  if (!start) return { client_name: fallbackName, client_phone: client ? firstPhone(client) : undefined }
   const block = text.slice(start.index + start[0].length).trimStart()
     .split(/\n *(?:перевозчик|ИНН|КПП|ОГРН|р\/с)(?=[ :]|\n|$)/i)[0]
   const name = block.match(/^(?:ИП|ООО|АО|ОАО|ЗАО|ПАО|УП) +/i)
@@ -54,7 +104,7 @@ function customerContact(text) {
     clientName = normalized.split(/ +(?:тел(?:ефон)?[.:]?|контакт(?:ное лицо)?)[ :]/i)[0].trim()
   }
   const contactText = block.split(/юридический адрес/i, 1)[0]
-  return { client_name: clientName, client_phone: firstPhone(contactText) }
+  return { client_name: clientName || fallbackName, client_phone: clientName ? firstPhone(contactText) : client ? firstPhone(client) : undefined }
 }
 
 function firstPhone(text) {
@@ -89,18 +139,25 @@ function stopPhones(text) {
 }
 
 export function parseOrderText(value) {
-  const text = value.normalize('NFKC').replace(/\r/g, '').replace(/[ \t]+/g, ' ')
-  const orderNumber = firstGroup(text, /(?:договор\s*[-–—]\s*заявка|заявка|поручение)(?:\s+на\s+разовую\s+перевозку)?\s*(?:№|N[°ºoо0]?[.]?|#)\s*([\wа-яё/-]*\d[\wа-яё/-]*(?:\s+от\s+\d{1,2}[./]\d{1,2}[./]\d{2,4})?)/iu)
+  const text = normalizeDates(value.normalize('NFKC').replace(/\r/g, '').replace(/[ \t]+/g, ' '))
+  const stop = stopDetails(text)
+  const orderNumber = firstGroup(text, /(?:договор\s*[-–—]\s*заявка|заявка|поручение)(?:\s+на\s+разовую\s+перевозку)?\s*(?:[А-ЯЁ]{1,3} *[-–]? *)?(?:№|N[°ºoо0]?[.]?|#)\s*([\wа-яё/-]*\d[\wа-яё/-]*(?:\s+от\s+\d{1,2}[./]\d{1,2}[./]\d{2,4})?)/iu)
   const paymentLine = text.match(/(?:^|\n)[^\n]*?(?:стоимость|ставка|фрахт)[ :—–|\-]*\n? *([\d][\d ]*(?:[.,]\d+)?) *(?:руб\.?|RUB|₽)([^\n]*)/iu)
     || text.match(/(?:^|\n) *([\d][\d ]*(?:[.,]\d+)?) *(?:руб\.?|RUB|₽)([^\n]*)/iu)
-  const terms = paymentLine?.[2]?.split(/(?:[.]\s+)?почтовый адрес/i)[0].trim().replace(/\b7\s+6\/д(?=[\s.,])/g, '7 б/д')
-  const tax = terms && (/без\s+ндс/i.test(terms) ? 'cash' : /(?:с|включая|в\s*т\.?\s*ч\.?)\s+ндс/i.test(terms) ? 'vat' : undefined)
+  const tableTerms = labeledValue(text, 'условия оплаты|оплата')
+  const priceSection = firstGroup(text, /(?:^|\n)\s*(?:\d+\.\s*)?цена и условия оплаты\s*:?([\s\S]*?)(?=\n\s*\d+\.\s*[А-ЯЁ]|$)/iu)
+  const priceLine = priceSection && priceSection.match(/(?:^|\n) *(\d[\d ]*(?:[.,]\d+)?)\s*(?:\([^\n)]*руб[^\n)]*\)|(?:руб(?:лей|ля)?\.?|RUB|₽))([^\n]*(?:\n[^\n]+)?)/iu)
+  const chatRate = firstGroup(text, /(?:^|\n)\s*(?:ставка|фрахт|стоимость)(?:\s+перевозки)?\s*[:—–-]?\s*(\d[\d ]*(?:[.,]\d+)?)\s*(?:руб(?:лей|ля)?\.?|RUB|₽)/iu)
   const tableRate = firstGroup(text, /(?:^|\n)\s*\|?\s*ставка перевозки\s*[:|]?\s*([\d][\d ]*(?:[.,]\d+)?)\s*(?:\([^\n)]*\)\s*)?(?:руб(?:лей|ля)?\.?|RUB|₽)/iu)
-  const tableTerms = firstGroup(text, /(?:^|\n)\s*\|?\s*условия оплаты\s*[:|]?\s*([^\n]+)/iu)
+  const terms = (tableTerms || priceLine?.[2] || paymentLine?.[2])?.split(/(?:[.]\s+)?почтовый адрес/i)[0].trim().replace(/\b7\s+6\/д(?=[\s.,])/g, '7 б/д')
+  const tax = terms && (/без\s+ндс|наличк|(?<!без)наличными/i.test(terms) ? 'cash' : /\bндс\b|(?:^|\s)ндс(?:\s|$)/i.test(terms) ? 'vat' : undefined)
   const cargoRow = text.match(/(?:^|\n)[^\n]*?вес груза[. :|]*([^\n/]+)\s*\/\s*([\d ]+(?:[.,]\d+)?)\s*кг\s*\/\s*(\d+(?:[.,]\d+)?)\s*(?:кб|куб|м[3³])/iu)
+  const tableWeight = firstGroup(text, /вес *\(тонн\) *: *(\d+(?:[.,]\d+)?)/iu)
+  const tableVolume = firstGroup(text, /об[ъь][её]м *\(м[3³]\) *: *(\d+(?:[.,]\d+)?)/iu)
   const weight = firstGroup(text, /вес(?:\s+брутто)?\s*[:.]?\s*(?:т\s*[.:]?\s*)?(\d+(?:[.,]\d+)?)\s*(?:тонн|т)(?![а-яё])/iu)
   const volume = firstGroup(text, /об[ъь][её]м\s*[:.]?\s*(\d+(?:[.,]\d+)?)\s*(?:м\s*[30°оo®е]|куб)/iu)
-  const cargo = firstGroup(text, /(?:^|\n)груз[ :—–-]+([^\n]+?)(?=\s+вес(?=\s|[:.])|\n|$)/iu)
+  const cargo = firstGroup(text, /(?:^|\n) *груз\s*\/\s*параметры *: *([^/\n]+)/iu)
+    || firstGroup(text, /(?:^|\n)груз[ :—–-]+([^\n]+?)(?=\s+вес(?=\s|[:.])|\n|$)/iu)
     || firstGroup(text, /(?:^|\n)([^\n]{3,100}?)\s*[:.]?\s+вес\s+брутто/iu)
 
 
@@ -110,12 +167,13 @@ export function parseOrderText(value) {
     ...stopPhones(text),
     ...endpoints(text),
     ...deliveryDates(text),
+    ...Object.fromEntries(Object.entries(stop).filter(([, value]) => value !== undefined)),
     cargo: cargo || cargoRow?.[1]?.trim(),
-    weight_tons: weight ? number(weight) : cargoRow ? number(cargoRow[2]) / 1000 : undefined,
-    volume_m3: number(volume || cargoRow?.[3]),
-    rate: number(tableRate || paymentLine?.[1]),
-    payment_type: tableTerms && /налич/i.test(tableTerms) ? 'cash' : tax,
-    payment_terms: tableTerms || terms || undefined,
+    weight_tons: (weight || tableWeight) ? number(weight || tableWeight) : cargoRow ? number(cargoRow[2]) / 1000 : undefined,
+    volume_m3: number(volume || tableVolume || cargoRow?.[3]),
+    rate: number(tableRate || chatRate || priceLine?.[1] || paymentLine?.[1]),
+    payment_type: tax,
+    payment_terms: terms || undefined,
   }
 }
 

@@ -67,19 +67,24 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
   const [parseError, setParseError] = useState('')
   const [progress, setProgress] = useState(null)
   const fileInput = useRef(null)
+  const textTimer = useRef(null)
+  const processingFile = useRef(false)
   const [sourceFile, setSourceFile] = useState(null)
   const [offlineReady, setOfflineReady] = useState(false)
 
   useEffect(() => {
     let current = true
     prepareOrderRecognition().then(() => { if (current) setOfflineReady(true) }).catch(() => {})
-    return () => { current = false }
+    return () => {
+      current = false
+      clearTimeout(textTimer.current)
+    }
   }, [])
 
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }))
 
   const applyParsedData = (d, uncertain = []) => {
-    const found = Object.fromEntries(Object.entries(d).filter(([, value]) => value !== undefined && value !== ''))
+    const found = Object.fromEntries(Object.entries(d).filter(([, value]) => value != null && value !== '' && !Number.isNaN(value)))
     const filledCount = Object.keys(found).length
     if (!filledCount) {
       setParseError('Не удалось найти поля заявки. Попробуйте более чёткий снимок или введите данные вручную.')
@@ -87,18 +92,32 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
     }
     setForm(prev => ({ ...prev, ...found }))
     setParseSuccessMsg(`Заполнено полей: ${filledCount}. Проверьте данные перед сохранением.`)
-    if (uncertain.length) setParseError(`Впишите вручную: ${uncertain.join(', ')}. На фото эти цифры читаются неоднозначно.`)
+    const missing = [
+      ['route_from', 'город погрузки'], ['route_to', 'город выгрузки'],
+      ['load_date', 'дату погрузки'], ['unload_date', 'дату выгрузки'], ['rate', 'ставку'],
+    ].filter(([key, label]) => found[key] == null && !form[key] && !uncertain.includes(label)).map(([, label]) => label)
+    const notices = []
+    if (uncertain.length) notices.push(`Проверьте по файлу: ${uncertain.join(', ')}.`)
+    if (missing.length) notices.push(`Заполните вручную: ${missing.join(', ')}.`)
+    if (notices.length) setParseError(notices.join(' '))
   }
 
-  const handleApplyParse = () => {
-    if (!rawText.trim() || parsing) return
+  const applyText = (text) => {
+    clearTimeout(textTimer.current)
+    if (!text.trim() || processingFile.current) return
     setParseError('')
     setParseSuccessMsg('')
-    applyParsedData(parseOrderText(rawText))
+    applyParsedData(parseOrderText(text))
+  }
+
+  const updateText = (text) => {
+    setRawText(text)
+    clearTimeout(textTimer.current)
+    if (text.trim()) textTimer.current = setTimeout(() => applyText(text), 450)
   }
 
   const processFile = async (file) => {
-    if (!file || parsing) return
+    if (!file || processingFile.current || saving) return
     if (file.size > 10 * 1024 * 1024) {
       setParseError('Файл заявки должен быть не больше 10 МБ.')
       return
@@ -109,6 +128,8 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
       setParseError('Выберите PDF, JPEG, PNG, WebP или BMP.')
       return
     }
+    clearTimeout(textTimer.current)
+    processingFile.current = true
     setSourceFile(file)
     setParsing(true)
     setParseOpen(true)
@@ -127,11 +148,15 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
           ? 'Компоненты ещё не загружены. Откройте карточку рейса с интернетом один раз.'
           : 'Не удалось прочитать файл. Проверьте формат и чёткость скана.')
     } finally {
+      processingFile.current = false
       setParsing(false)
     }
   }
 
   const recognizeSavedContacts = async () => {
+    if (processingFile.current || saving) return
+    clearTimeout(textTimer.current)
+    processingFile.current = true
     setParsing(true)
     setParseOpen(true)
     setProgress(null)
@@ -154,6 +179,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
     } catch (error) {
       setParseError(error.message)
     } finally {
+      processingFile.current = false
       setParsing(false)
     }
   }
@@ -165,7 +191,15 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
     if (file) {
       event.preventDefault()
       processFile(file)
+      return
     }
+
+    if (!event.target.matches('[data-order-paste]')) return
+    const text = event.clipboardData?.getData('text/plain')
+    if (!text?.trim()) return
+    event.preventDefault()
+    setRawText(text)
+    applyText(text)
   }
 
   const handleFileDrag = event => {
@@ -263,8 +297,10 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
             {parseError && <p role="alert" style={{ fontSize: 12, color: 'var(--fg-e0473b)' }}>{parseError}</p>}
             <textarea
               autoFocus
+              data-order-paste
+              disabled={parsing || saving}
               value={rawText}
-              onChange={e => setRawText(e.target.value)}
+              onChange={e => updateText(e.target.value)}
               placeholder="Вставьте сюда текст заявки из мессенджера, почты или АТИ (маршрут, даты, заказчик, сумма, условия оплаты с НДС / без НДС)..."
               style={{
                 ...iStyle, height: 80, padding: '8px 10px', resize: 'vertical',
@@ -280,7 +316,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
                   type="button"
                   className="btn-ghost"
                   disabled={parsing}
-                  onClick={() => { setParseOpen(false); setRawText('') }}
+                  onClick={() => { clearTimeout(textTimer.current); setParseOpen(false); setRawText('') }}
                   style={{ padding: '6px 12px', fontSize: 12 }}
                 >
                   Скрыть
@@ -289,10 +325,10 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
                   type="button"
                   className="btn-primary"
                   disabled={parsing || !rawText.trim()}
-                  onClick={handleApplyParse}
+                  onClick={() => applyText(rawText)}
                   style={{ padding: '6px 14px', fontSize: 12 }}
                 >
-                  {parsing ? 'Распознаю…' : 'Распознать'}
+                  {parsing ? 'Распознаю…' : 'Заполнить из текста'}
                 </button>
               </div>
             </div>
