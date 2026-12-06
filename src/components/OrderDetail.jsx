@@ -8,11 +8,12 @@ import { useCelebration } from './Celebration'
 import OrderPaymentModal from './OrderPaymentModal'
 import CarrierActModal from './CarrierActModal'
 import { mouseOnly } from '../motion'
-import { Loader } from './Loader'
+import { ActivityIndicator, Loader } from './Loader'
 import { SuccessCheck } from './Transitions'
 import { iosConfirm } from './IOSAlert'
 import CardGradient from './CardGradient'
 import { SlidingTabs } from './SlidingTabs'
+import { patchOrderInCache } from '../store/ordersStore'
 
 function OrderActions({ duplicating, onDuplicate, onDelete }) {
   const [open, setOpen] = useState(false)
@@ -426,7 +427,7 @@ function PaymentButton({ type, order, onClick, onLongPress, onRestore }) {
   )
 }
 
-export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenClient, onOpenCarrier, onOpenOrder, onDuplicate, onEdit }) {
+export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenClient, onOpenCarrier, onOpenOrder, onDuplicate, onEdit, orderDraftRef, onToggleFullOrder, fullOrder }) {
   const isMobile = useIsMobile()
   const { show, update } = useToast()
   const { celebrate } = useCelebration()
@@ -444,6 +445,12 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
   const [docsRefreshing, setDocsRefreshing] = useState(false)
   const [docLoading, setDocLoading] = useState({})
   const [draft, setDraft] = useState({})
+  const isDirty = Object.keys(draft).length > 0
+  useEffect(() => {
+    if (!orderDraftRef) return
+    orderDraftRef.current = isDirty
+    return () => { orderDraftRef.current = false }
+  }, [isDirty, orderDraftRef])
   const [saving, setSaving] = useState(false)
   const [savedOk, setSavedOk] = useState(false)
   const [saveErr, setSaveErr] = useState(false)
@@ -472,6 +479,11 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
       if (!isSelf) show('Заявка обновлена другим пользователем', { type: 'info' })
     }
   })
+
+  const applySavedOrder = updated => {
+    setOrder(updated)
+    patchOrderInCache(orderId, updated)
+  }
 
   const refreshDocs = () => {
     setDocsRefreshing(true)
@@ -515,6 +527,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
       if (url) {
         const field = type === 'client' ? 'doc_url_client' : type === 'carrier' ? 'doc_url_carrier' : 'doc_url_act'
         setOrder(prev => ({ ...prev, [field]: url }))
+        patchOrderInCache(orderId, { [field]: url })
         window.open(url, '_blank')
         const docLabel = type === 'client' ? 'Заявка-договор' : type === 'carrier' ? 'Заявка перевозчику' : 'Акт'
         done(`${docLabel}: документ сформирован`, { type: 'success' })
@@ -540,7 +553,6 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
   if (!order) return <div style={{ padding: 60, textAlign: 'center', color: 'var(--text-tertiary)' }}>Заявка не найдена</div>
 
   const view = { ...order, ...draft }
-  const isDirty = Object.keys(draft).length > 0
 
   const clientRate = view.client_rate || 0
   const carrierRate = view.carrier_rate || 0
@@ -555,8 +567,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
     const becameDelivered = draft.status === 'done' && order.status !== 'done'
     try {
       lastLocalEditRef.current = Date.now()
-      await apiUpdate(order.id, draft)
-      setOrder(prev => ({ ...prev, ...draft }))
+      applySavedOrder(await apiUpdate(order.id, draft))
       setDraft({})
       setSavedOk(true)
       if (becameDelivered) celebrate()
@@ -597,8 +608,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
     const patch = { [key]: newVal, [dateKey]: newVal ? now : null }
     try {
       lastLocalEditRef.current = Date.now()
-      await apiUpdate(order.id, patch)
-      setOrder(prev => ({ ...prev, ...patch }))
+      applySavedOrder(await apiUpdate(order.id, patch))
       if (newVal) {
         show(`${step?.label || key} — отмечено`, { type: 'success' })
       } else {
@@ -609,8 +619,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
             const restore = { [key]: true, [dateKey]: prevDate || now }
             try {
               lastLocalEditRef.current = Date.now()
-              await apiUpdate(order.id, restore)
-              setOrder(prev => ({ ...prev, ...restore }))
+              applySavedOrder(await apiUpdate(order.id, restore))
               show(`${step?.label || key} — возвращено`, { type: 'success' })
             } catch (e) {
               show('Не удалось вернуть: ' + e.message, { type: 'error' })
@@ -639,8 +648,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
         }
     try {
       lastLocalEditRef.current = Date.now()
-      await apiUpdate(order.id, patch)
-      setOrder(prev => ({ ...prev, ...patch }))
+      applySavedOrder(await apiUpdate(order.id, patch))
       show(alreadyReceived ? 'Акт перевозчика обновлён' : 'Получено от перевозчика — отмечено', { type: 'success' })
       setActModalOpen(false)
     } catch (e) {
@@ -684,8 +692,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
   const restorePaymentSide = async (side) => {
     try {
       lastLocalEditRef.current = Date.now()
-      const updated = await restorePayment(order.id, side)
-      setOrder(updated)
+      applySavedOrder(await restorePayment(order.id, side))
       show('ПП возвращён', { type: 'success' })
     } catch (e) {
       show('Не удалось вернуть: ' + e.message, { type: 'error' })
@@ -721,7 +728,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
         for (const p of existingPayments) {
           await deletePayment(order.id, side, p.id)
         }
-        getOrder(order.id).then(setOrder).catch(console.error)
+        getOrder(order.id).then(applySavedOrder).catch(console.error)
         show('Отметка оплаты снята', {
           type: 'info',
           actionLabel: 'Отменить',
@@ -746,7 +753,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
       } else {
         await markPayment(order.id, side, { paid: false })
       }
-      getOrder(order.id).then(setOrder).catch(console.error)
+      getOrder(order.id).then(applySavedOrder).catch(console.error)
       show('Отметка оплаты снята', {
         type: 'info',
         actionLabel: 'Отменить',
@@ -838,6 +845,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
   }
 
   const curStatus = STATUSES.find(s => s.id === view.status) || STATUSES[0]
+  const hasParties = Boolean(order.client_name || order.carrier_name)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -859,19 +867,24 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
           ) : onEdit && (
             <button type="button" className="btn-ghost order-detail-edit" onClick={() => onEdit(order)}>Редактировать</button>
           )}
+          {onToggleFullOrder && (
+            <button type="button" className="btn-ghost order-detail-layout-toggle" onClick={onToggleFullOrder}>
+              {fullOrder ? 'Показать список' : 'На весь экран'}
+            </button>
+          )}
           <OrderActions duplicating={duplicating} onDuplicate={handleDuplicate} onDelete={handleDelete} />
         </div>
       </div>
 
-      <div className="detail-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
+      <div className={`detail-grid order-aligned${hasParties ? ' has-parties' : ''}`} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
         {/* LEFT COLUMN */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="order-main-column" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {/* Главная карточка — мягкий синий живой градиент */}
-          <div className="grad-card grad-blue" style={{ padding: isMobile ? '18px 18px' : '28px 28px' }}>
+          <div className="grad-card grad-blue order-route-card" style={{ padding: isMobile ? '18px 18px' : '28px 28px' }}>
             <CardGradient tone="blue" />
             <div className="grad-kicker" style={{ marginBottom: 4 }}>Маршрут</div>
             <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 800, fontSize: isMobile ? 17 : 22, letterSpacing: '-0.02em', lineHeight: 1.2 }}>{route}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: isMobile ? 10 : 20, marginTop: isMobile ? 12 : 18 }}>
+            <div className="order-route-facts" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: isMobile ? 10 : 20, marginTop: isMobile ? 12 : 18 }}>
               <div>
                 <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', marginBottom: 2 }}>Груз</div>
                 <div style={{ fontWeight: 600, fontSize: 13 }}>{view.cargo || '—'}</div>
@@ -889,7 +902,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
                 <div style={{ fontWeight: 600, fontSize: 13 }}>{fmtDate(view.unload_date) || '—'}</div>
               </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)', gap: isMobile ? 8 : 24, marginTop: isMobile ? 14 : 22, paddingTop: isMobile ? 14 : 18, borderTop: '1px solid rgba(255,255,255,calc(0.1 * var(--rim-k)))' }}>
+            <div className="order-route-totals" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)', gap: isMobile ? 8 : 24, marginTop: isMobile ? 14 : 22, paddingTop: isMobile ? 14 : 18, borderTop: '1px solid rgba(255,255,255,calc(0.1 * var(--rim-k)))' }}>
               <div>
                 <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', marginBottom: 3 }}>Клиент</div>
                 <div style={{ fontWeight: 800, fontSize: isMobile ? 15 : 20, fontFamily: 'var(--font-sys)' }}>{fmtMoney(clientRate)}</div>
@@ -909,14 +922,14 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
           </div>
 
           {/* Status */}
-          <div className="card" style={{ padding: '20px 20px' }}>
+          <div className="card order-status-card" style={{ padding: '20px 20px' }}>
             <SLabel>Статус заявки</SLabel>
             {/* тот же переключатель, что «Экспедиция / Автопарк» и фильтры: дорожка, выбранный — белая капсула, один синий цвет */}
             <SlidingTabs options={STATUSES.map(st => ({ key: st.id, label: st.label }))} value={view.status} onChange={handleStatusChange} fill />
           </div>
 
           {/* Payments */}
-          <div className="card" style={{ padding: '20px 20px' }}>
+          <div className="card order-payment-card" style={{ padding: '20px 20px' }}>
             <SLabel>Оплата</SLabel>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <PaymentButton type="client" order={view} onClick={() => handlePayment('client')} onLongPress={() => setPaymentModal('client')} onRestore={() => restorePaymentSide('client')} />
@@ -925,7 +938,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
           </div>
 
           {/* Docs */}
-          <div className="card" style={{ padding: '20px 20px' }}>
+          <div className="card order-paperwork-card" style={{ padding: '20px 20px' }}>
             <SLabel>Документооборот</SLabel>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {DOC_STEPS.map(step => {
@@ -996,10 +1009,10 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
         </div>
 
         {/* RIGHT COLUMN */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="order-side-column" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {/* Стороны — одна карточка из двух строк, как в «Настройках» iPhone: подпись слева, название справа */}
-          {(order.client_name || order.carrier_name) && (
-            <div className="card" style={{ padding: '6px 0' }}>
+          {hasParties && (
+            <div className="card order-parties-card" style={{ padding: '6px 0' }}>
               {[
                 order.client_name && { key: 'client', label: 'Клиент', name: order.client_name,
                   sub: order.client_phone, open: onOpenClient && (order.client_id || order.client_name) ? openClientDetail : null },
@@ -1010,7 +1023,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
                   style={{ cursor: p.open ? 'pointer' : 'default', borderTop: i ? '0.5px solid rgba(var(--sep-rgb), 0.14)' : 'none' }}>
                   <span style={{ fontSize: 13, color: 'var(--text-3)', width: 92, flexShrink: 0 }}>{p.label}</span>
                   <span style={{ flex: 1, minWidth: 0, textAlign: 'right' }}>
-                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                    <span className="order-party-name" style={{ display: 'block', fontSize: 15, fontWeight: 600, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
                     {p.sub && <span style={{ display: 'block', fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.sub}</span>}
                   </span>
                   {p.open && <svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="var(--text-quaternary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M1.5 1.5l5 5-5 5" /></svg>}
@@ -1020,7 +1033,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
           )}
 
           {/* Documents */}
-          <div className="card" style={{ padding: '20px' }}>
+          <div className="card order-documents-card" style={{ padding: '20px' }}>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: 14 }}>
               <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: 0, color: 'var(--text-tertiary)', flex: 1 }}>Документы</div>
               <button
@@ -1037,26 +1050,27 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
               <button
                 onClick={refreshDocs}
                 title="Обновить ссылки на документы" className="btn-icon" style={{ width: 30, height: 30, background: 'rgba(var(--rgb-19-102-240), 0.08)', color: 'var(--fg-1366f0)' }}
+                disabled={docsRefreshing}
+                aria-busy={docsRefreshing}
                 onPointerEnter={mouseOnly(e => e.currentTarget.style.background = 'rgba(var(--rgb-19-102-240), 0.16)')}
                 onPointerLeave={mouseOnly(e => e.currentTarget.style.background = 'rgba(var(--rgb-19-102-240), 0.08)')}
               >
-                <svg
+                {docsRefreshing ? <ActivityIndicator compact /> : <svg
                   width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-                  style={{ animation: docsRefreshing ? 'spin 0.8s linear infinite' : 'none' }}
                 >
                   <polyline points="23 4 23 10 17 10" />
                   <polyline points="1 20 1 14 7 14" />
                   <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                </svg>
+                </svg>}
               </button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="order-document-links" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[
                 { type: 'client',  label: `Заявка-договор ${order.order_number || ''}`, color: 'var(--fg-1366f0)', bg: 'rgba(var(--rgb-19-102-240), 0.1)', url: order.doc_url_client },
                 { type: 'act',     label: 'Акт выполненных работ',  color: 'var(--fg-1e9e5a)', bg: 'rgba(var(--rgb-30-158-90), 0.1)',  url: order.doc_url_act },
                 { type: 'carrier', label: 'Заявка перевозчику',     color: 'var(--fg-d97706)', bg: 'rgba(var(--rgb-217-119-6), 0.1)', url: order.doc_url_carrier },
               ].map(doc => (
-                <div key={doc.type} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <div key={doc.type} className="order-document-row" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <a href={doc.url || '#'} target={doc.url ? '_blank' : undefined} rel="noopener noreferrer"
                     style={{
                       flex: 1, display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none',
@@ -1077,9 +1091,11 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
                     )}
                   </a>
                   <button
+                    className="order-document-generate"
                     onClick={() => handleGenerate(doc.type)}
                     disabled={!!docLoading[doc.type]}
-                    title={doc.url ? 'Перегенерировать' : 'Создать документ'}
+                    aria-label={`${doc.url ? 'Пересоздать' : 'Создать'}: ${doc.label}`}
+                    title={doc.url ? 'Пересоздать' : 'Создать документ'}
                     style={{
                       flexShrink: 0, height: 38, padding: '0 12px', borderRadius: 12, border: 'none',
                       cursor: docLoading[doc.type] ? 'wait' : 'pointer',
@@ -1089,45 +1105,19 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
                     }}
                   >
                     {docLoading[doc.type] ? (
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" style={{ animation: 'spin 0.8s linear infinite' }}>
-                        <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
-                      </svg>
+                      <ActivityIndicator compact />
                     ) : (
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                         <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
                       </svg>
                     )}
-                    {doc.url ? 'Пересоздать' : 'Создать'}
+                    <span>{doc.url ? 'Пересоздать' : 'Создать'}</span>
                   </button>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Cargo info */}
-          {Boolean(order.cargo || order.weight_tons || order.payment_days) && (
-            <div className="card" style={{ padding: '20px' }}>
-              <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: 0, color: 'var(--text-tertiary)', marginBottom: 14 }}>Груз и условия</div>
-              {Boolean(order.cargo) && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Груз</span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}>{order.cargo}</span>
-                </div>
-              )}
-              {Boolean(order.weight_tons) && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Вес</span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', fontFamily: 'var(--font-mono)' }}>{order.weight_tons} т</span>
-                </div>
-              )}
-              {Boolean(order.payment_days) && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0' }}>
-                  <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Срок оплаты</span>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', fontFamily: 'var(--font-mono)' }}>{order.payment_days} дн.</span>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </div>
 
@@ -1139,7 +1129,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
           side={paymentModal}
           onClose={() => setPaymentModal(null)}
           onBeforeSave={() => { lastLocalEditRef.current = Date.now() }}
-          onSaved={() => { lastLocalEditRef.current = Date.now(); getOrder(order.id).then(setOrder).catch(console.error); setPaymentModal(null) }}
+          onSaved={() => { lastLocalEditRef.current = Date.now(); getOrder(order.id).then(applySavedOrder).catch(console.error); setPaymentModal(null) }}
         />
       )}
 

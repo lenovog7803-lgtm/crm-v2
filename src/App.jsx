@@ -52,9 +52,11 @@ import MobileNav from './components/MobileNav'
 import CommandPalette from './components/CommandPalette'
 import { useRealtime } from './hooks/useRealtime'
 import { Loader } from './components/Loader'
+import { iosConfirm } from './components/IOSAlert'
 
 const SEARCH_STORAGE_KEYS = {
   orders: 'search_orders',
+  'order-detail': 'search_orders',
   clients: 'search_clients',
   carriers: 'search_carriers',
   leads: 'search_leads',
@@ -122,6 +124,19 @@ function MainApp() {
   const motionRef = useRef({ page: null, cls: '' })
   if (motionRef.current.page !== page) motionRef.current = { page, cls: pageMotion(page, motionRef.current.page) }
   const [selectedOrderId, setSelectedOrderId] = useState(linkedOrder || null)
+  const [fullOrder, setFullOrder] = useState(true)
+  const [orderEditVersion, setOrderEditVersion] = useState(0)
+  const orderDraftRef = useRef(false)
+  const orderDetailPaneRef = useRef(null)
+  const orderDetailOpen = page === 'order-detail'
+  const ordersWorkspace = page === 'orders' || orderDetailOpen
+  const canShowOrderList = !isManager
+  useEffect(() => {
+    const pane = orderDetailPaneRef.current
+    if (!pane) return
+    pane.scrollTop = 0
+    pane.closest('.scroll-area').scrollTop = 0
+  }, [orderDetailOpen, selectedOrderId])
   const [selectedClientId, setSelectedClientId] = useState(null)
   const [selectedCarrierId, setSelectedCarrierId] = useState(null)
   // заголовок шапки от открытой карточки; привязан к странице, чтобы не «прилипал» к другим разделам
@@ -223,9 +238,22 @@ function MainApp() {
   }, '')
 
   const openOrder = id => {
-    setSelectedOrderId(id); setPage('order-detail'); setSearch('')
+    if (orderDetailOpen && id === selectedOrderId) return
+    if (!orderDetailOpen) {
+      setFullOrder(true)
+      setSearch(loadPageSearch('orders'))
+    }
+    setDetailMeta(null)
+    setSelectedOrderId(id)
+    setPage('order-detail')
     pushNavState({ page: 'order-detail', selectedOrderId: id, selectedClientId: null, selectedCarrierId: null })
   }
+  const openOrderFromList = async id => {
+    if (orderDetailOpen && id === selectedOrderId) return
+    if (orderDraftRef.current && !(await iosConfirm('Открыть другую заявку? Несохранённые изменения будут потеряны.'))) return
+    openOrder(id)
+  }
+
   const openClient = id => {
     setSelectedClientId(id); setPage('client-detail'); setSearch('')
     pushNavState({ page: 'client-detail', selectedOrderId: null, selectedClientId: id, selectedCarrierId: null })
@@ -386,34 +414,56 @@ function MainApp() {
 
         <main className="app-main">
           <Topbar compact={scrolled} page={page} meta={detailMeta?.page === page ? detailMeta : null} onSignOut={signOut} period={page === 'finance' ? financePeriod : dashboardPeriod} onPeriodChange={page === 'finance' ? setFinancePeriod : setDashboardPeriod} availableMonths={availableMonths} search={search} onSearchChange={handleSearchChange} overdueItems={overdueItems} onOpenOrder={id => openOrder(id)} onNav={handleNav} onOpenPalette={() => setPaletteOpen(true)} />
-          <div className={`scroll-area${motionRef.current.cls}`} key={page} onScroll={handleScrollParallax}>
+          <div className={`scroll-area${motionRef.current.cls}`} key={ordersWorkspace ? 'orders-workspace' : page} onScroll={handleScrollParallax}>
             {/* редкие разделы грузятся отдельными кусками при первом открытии */}
             <Suspense fallback={<Loader padding={40} />}>
             {page === 'dashboard' && <Dashboard onNav={handleNav} onOpenOrder={id => openOrder(id)} period={dashboardPeriod} onMonthsLoaded={setAvailableMonths} preloadedOrders={allOrders} />}
             {page === 'my-dashboard' && <ErrorBoundary><ManagerDashboard /></ErrorBoundary>}
 
-            {page === 'orders' && (
-              <Orders
-                onOpenOrder={openOrder}
-                onAddOrder={() => setShowOrderModal(true)}
-                refreshKey={ordersKey}
-                search={search}
-                onClearSearch={() => handleSearchChange('')}
-                scrollToOrderId={selectedOrderId}
-              />
-            )}
-            {page === 'order-detail' && (
-              <OrderDetail
-                orderId={selectedOrderId}
-                onMeta={metaFor('order-detail')}
-                onBack={() => handleNav('orders')}
-                onDelete={() => { invalidateOrdersCache(); setOrdersKey(k => k + 1) }}
-                onOpenClient={id => openClient(id)}
-                onOpenCarrier={id => openCarrier(id)}
-                onOpenOrder={id => openOrder(id)}
-                onDuplicate={orderData => { setDuplicateData(orderData); setEditOrderData(null); setShowOrderModal(true) }}
-                onEdit={orderData => { setEditOrderData(orderData); setDuplicateData(null); setShowOrderModal(true) }}
-              />
+            {ordersWorkspace && (
+              <div className={`orders-workspace${orderDetailOpen ? ' has-order' : ''}${orderDetailOpen && canShowOrderList && !fullOrder ? ' is-split' : ''}`}>
+                {canShowOrderList && (
+                  <section className="orders-workspace-list" aria-label="Список заявок">
+                    {orderDetailOpen && (
+                      <div className="orders-workspace-search">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                          <circle cx="11" cy="11" r="6.5" />
+                          <path d="m16 16 4 4" />
+                        </svg>
+                        <input type="search" aria-label="Поиск по заявкам" placeholder="Поиск по заявкам" value={search} onChange={event => handleSearchChange(event.target.value)} />
+                      </div>
+                    )}
+                    <Orders
+                      onOpenOrder={openOrderFromList}
+                      onAddOrder={() => setShowOrderModal(true)}
+                      refreshKey={ordersKey}
+                      search={search}
+                      onClearSearch={() => handleSearchChange('')}
+                      activeOrderId={orderDetailOpen ? selectedOrderId : null}
+                      scrollToOrderId={orderDetailOpen ? null : selectedOrderId}
+                    />
+                  </section>
+                )}
+                {orderDetailOpen && (
+                  <section className="orders-workspace-detail" ref={orderDetailPaneRef} aria-label="Карточка заявки">
+                    <OrderDetail
+                      key={`${selectedOrderId}:${orderEditVersion}`}
+                      orderId={selectedOrderId}
+                      onMeta={metaFor('order-detail')}
+                      onBack={() => handleNav('orders')}
+                      orderDraftRef={orderDraftRef}
+                      onToggleFullOrder={canShowOrderList ? () => setFullOrder(value => !value) : undefined}
+                      fullOrder={fullOrder}
+                      onDelete={() => { invalidateOrdersCache(); setOrdersKey(k => k + 1) }}
+                      onOpenClient={id => openClient(id)}
+                      onOpenCarrier={id => openCarrier(id)}
+                      onOpenOrder={id => openOrder(id)}
+                      onDuplicate={orderData => { setDuplicateData(orderData); setEditOrderData(null); setShowOrderModal(true) }}
+                      onEdit={orderData => { setEditOrderData(orderData); setDuplicateData(null); setShowOrderModal(true) }}
+                    />
+                  </section>
+                )}
+              </div>
             )}
 
             {page === 'finance' && (
@@ -534,7 +584,14 @@ function MainApp() {
       {showOrderModal && (
         <CreateOrderModal
           onClose={() => { setShowOrderModal(false); setDuplicateData(null); setEditOrderData(null) }}
-          onSuccess={() => { setShowOrderModal(false); setDuplicateData(null); setEditOrderData(null); invalidateOrdersCache(); setOrdersKey(k => k + 1) }}
+          onSuccess={() => {
+            if (editOrderData?.id === selectedOrderId) setOrderEditVersion(version => version + 1)
+            setShowOrderModal(false)
+            setDuplicateData(null)
+            setEditOrderData(null)
+            invalidateOrdersCache()
+            setOrdersKey(version => version + 1)
+          }}
           initialData={editOrderData || duplicateData}
           editOrderId={editOrderData?.id}
         />

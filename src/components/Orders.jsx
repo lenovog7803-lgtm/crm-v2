@@ -36,7 +36,7 @@ const DOC_FILTER_OPTIONS = [
   { key: '!docs_from_carrier_received', label: 'Не получены от перевозчика',  not: true  },
 ]
 
-export default function Orders({ onOpenOrder, onAddOrder, refreshKey, search = '', onClearSearch, scrollToOrderId }) {
+export default function Orders({ onOpenOrder, onAddOrder, refreshKey, search = '', onClearSearch, scrollToOrderId, activeOrderId }) {
   const { show } = useToast()
   const [orders, setOrders] = useState([])
   // живое обновление: изменённая заявка мягко вспыхивает в списке
@@ -47,7 +47,7 @@ export default function Orders({ onOpenOrder, onAddOrder, refreshKey, search = '
   // scrolled into view and briefly flashed once per mount, instead of
   // always landing back at the top of the list.
   const scrollTargetRef = useRef(null)
-  const hasScrolledToTarget = useRef(false)
+  const lastScrollTarget = useRef(null)
   const [flashOrderId, setFlashOrderId] = useState(null)
   const [statusFilter, setStatusFilter] = useState(() => localStorage.getItem('orders_statusFilter') || 'all')
   const [payFilter, setPayFilter] = useState(() => localStorage.getItem('orders_payFilter') || null)
@@ -169,10 +169,15 @@ export default function Orders({ onOpenOrder, onAddOrder, refreshKey, search = '
   useEffect(() => subscribeOrders(data => { if (data) setOrders(data) }), [])
 
   useEffect(() => {
-    if (loading || !scrollToOrderId || hasScrolledToTarget.current) return
+    if (!scrollToOrderId) {
+      lastScrollTarget.current = null
+      setFlashOrderId(null)
+      return
+    }
+    if (loading || lastScrollTarget.current === scrollToOrderId) return
     const el = scrollTargetRef.current
     if (!el) return
-    hasScrolledToTarget.current = true
+    lastScrollTarget.current = scrollToOrderId
     el.scrollIntoView({ block: 'center' })
     setFlashOrderId(scrollToOrderId)
     const t = setTimeout(() => setFlashOrderId(null), 1400)
@@ -450,7 +455,7 @@ export default function Orders({ onOpenOrder, onAddOrder, refreshKey, search = '
       ) : (
 
       <div className="card" style={{ overflow: 'hidden' }}>
-        <div style={{
+        <div className="orders-table-head" style={{
           display: 'grid', gridTemplateColumns: '140px minmax(0, 0.75fr) minmax(0, 1.25fr) 110px 90px',
           padding: '12px 20px',
           borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)',
@@ -483,7 +488,8 @@ export default function Orders({ onOpenOrder, onAddOrder, refreshKey, search = '
           return (
             <div
               key={order.id}
-              className={liveFlash.has(order.id) ? 'row-flash' : undefined}
+              className={`orders-table-row${liveFlash.has(order.id) ? ' row-flash' : ''}`}
+              aria-current={order.id === activeOrderId ? 'true' : undefined}
               ref={order.id === scrollToOrderId ? scrollTargetRef : null}
               style={{
                 display: 'flex', alignItems: 'center',
@@ -516,12 +522,12 @@ export default function Orders({ onOpenOrder, onAddOrder, refreshKey, search = '
                   {isSelected && <span style={{ color: '#fff', fontSize: 11 }}>✓</span>}
                 </div>
               )}
-              <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '140px minmax(0, 0.75fr) minmax(0, 1.25fr) 110px 90px', alignItems: 'center' }}>
+              <div className="orders-table-fields" style={{ flex: 1, display: 'grid', gridTemplateColumns: '140px minmax(0, 0.75fr) minmax(0, 1.25fr) 110px 90px', alignItems: 'center' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: 14, color: 'var(--fg-1366f0)' }}>
+                  <button type="button" className="orders-table-number">
                     {order.order_number || order.id}
-                  </div>
+                  </button>
                   {missingClientPP && <span style={{ fontSize: 10, color: 'var(--fg-c81923)', fontWeight: 700 }}>Нет ПП клиента</span>}
                   {missingCarrierPP && <span style={{ fontSize: 10, color: 'var(--fg-c81923)', fontWeight: 700 }}>Нет ПП перевозчика</span>}
                   {missingClientDate && <span style={{ fontSize: 10, color: 'var(--fg-d97706)', fontWeight: 700 }}>Нет даты клиента</span>}
