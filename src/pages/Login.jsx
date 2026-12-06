@@ -1,57 +1,75 @@
-import { useState } from 'react';
-import { useAuth } from '../AuthContext';
-import { useShake } from '../components/Transitions';
-import GradientLayer from '../components/GradientLayer'
+import { useState } from 'react'
+import { useAuth } from '../AuthContext'
+import { ActivityIndicator } from '../components/Loader'
+import { useShake } from '../components/Transitions'
+import AuroraBackground from '../components/AuroraBackground'
 
 export default function Login() {
-  const { signIn } = useAuth();
-  const [login, setLogin] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [cardRef, shake] = useShake();
+  const { signIn } = useAuth()
+  const [login, setLogin] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [cardRef, shake] = useShake()
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
+  const handleSubmit = async event => {
+    event.preventDefault()
+    if (loading) return
+    setLoading(true)
+    setShowPassword(false)
+    setError('')
     try {
-      await signIn(login, password);
-    } catch (e) {
-      setError('Неверный логин или пароль');
-      shake();
+      await signIn(login, password)
+    } catch (error) {
+      setError(error.status === 401
+        ? 'Неверный логин или пароль'
+        : 'Не удалось войти. Попробуйте ещё раз.')
+      shake()
+      setLoading(false)
     }
-    setLoading(false);
-  };
+  }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      // тот же спокойный голубой фон, что и в CRM (aurora-bg)
-      background: 'radial-gradient(ellipse 80% 60% at 10% 10%, rgba(90,150,255,0.14) 0%, transparent 60%), radial-gradient(ellipse 70% 60% at 90% 5%, rgba(var(--rgb-19-102-240), 0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 60% at 85% 90%, rgba(120,180,255,0.12) 0%, transparent 60%), radial-gradient(ellipse 70% 60% at 5% 85%, rgba(70,120,230,0.1) 0%, transparent 60%), var(--bg)' }}>
-      {/* живой фон — только на экране входа; внутри CRM фон неподвижный */}
-      <div style={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none' }}><GradientLayer /></div>
-      <div ref={cardRef} className="ios-widget login-card">
-        <div style={{ textAlign: 'center', marginBottom: 30 }}>
-          {/* логотип как иконка приложения iOS */}
-          <div className="login-icon"><img src="/logo-full.svg" alt="AV2" /></div>
-          <div style={{ fontWeight: 700, fontSize: 28, letterSpacing: '-0.03em', color: 'var(--ink)' }}>A2 Group CRM</div>
-          <div style={{ fontSize: 15, color: 'rgba(var(--sep-rgb), 0.6)', marginTop: 6 }}>Войдите, чтобы продолжить</div>
-        </div>
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <main className="login-screen">
+      <AuroraBackground />
+      <section ref={cardRef} className="login-card" aria-labelledby="login-title">
+        <header className="login-heading">
+          <div className="login-brand-icon" aria-hidden="true">
+            <span className="login-brand-mark" />
+          </div>
+          <h1 id="login-title">A2 Group CRM</h1>
+        </header>
+        <form className="login-form" onSubmit={handleSubmit} aria-busy={loading}>
           <label className="login-field">
             <span>Логин</span>
-            <input value={login} onChange={e => setLogin(e.target.value)} autoComplete="username" autoCapitalize="none" />
+            <input name="username" value={login} onChange={event => setLogin(event.target.value)}
+              autoComplete="username" autoCapitalize="none" spellCheck={false} required readOnly={loading} />
           </label>
-          <label className="login-field">
-            <span>Пароль</span>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" />
-          </label>
-          {error && <div style={{ fontSize: 13, color: 'var(--fg-ff3b30)', textAlign: 'center' }}>{error}</div>}
-          <button type="submit" disabled={loading} className="btn-primary" style={{ height: 54, justifyContent: 'center', fontSize: 17, fontWeight: 600, marginTop: 4, opacity: loading ? 0.7 : 1 }}>
-            {loading ? 'Вход…' : 'Войти'}
+          <div className="login-field">
+            <label htmlFor="login-password">Пароль</label>
+            <div className="login-password">
+              <input id="login-password" name="password" type={showPassword ? 'text' : 'password'}
+                value={password} onChange={event => setPassword(event.target.value)}
+                autoComplete="current-password" required readOnly={loading} />
+              <button type="button" className="login-password-toggle" onClick={() => setShowPassword(value => !value)}
+                disabled={loading} aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                  strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+                  <circle cx="12" cy="12" r="2.6" />
+                  {showPassword && <path d="m3 3 18 18" />}
+                </svg>
+              </button>
+            </div>
+          </div>
+          {error && <p className="login-error" role="alert">{error}</p>}
+          <button type="submit" className="btn-primary login-submit" disabled={loading}>
+            {loading && <ActivityIndicator compact />}
+            <span role={loading ? 'status' : undefined}>{loading ? 'Входим…' : 'Войти'}</span>
           </button>
         </form>
-      </div>
-    </div>
-  );
+      </section>
+    </main>
+  )
 }

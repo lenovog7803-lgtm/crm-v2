@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { login as apiLogin, setToken, getToken, pingServer, setUnauthorizedHandler } from './api';
+import { prefersReducedMotion } from './motion';
 
 const AuthContext = createContext(null);
 
@@ -21,6 +23,7 @@ function decodeTokenPayload(t) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [signedInInteractively, setSignedInInteractively] = useState(false);
 
   useEffect(() => {
     pingServer(); // wake Render immediately (async, doesn't block UI)
@@ -73,13 +76,31 @@ export function AuthProvider({ children }) {
     };
     localStorage.setItem('crm_user', JSON.stringify(profile));
     localStorage.setItem('crm_username', username);
-    setUser({ token: data.token, user: profile, username });
+    const session = { token: data.token, user: profile, username };
+    const reduceMotion = prefersReducedMotion();
+    if (reduceMotion || !document.startViewTransition) {
+      setSignedInInteractively(!reduceMotion);
+      setUser(session);
+      return;
+    }
+
+    const root = document.documentElement;
+    root.classList.add('login-transition');
+    const transition = document.startViewTransition(() => {
+      flushSync(() => setUser(session));
+    });
+    try {
+      await transition.finished;
+    } finally {
+      root.classList.remove('login-transition');
+    }
   };
 
   const signOut = () => {
     setToken('');
     localStorage.removeItem('crm_user');
     localStorage.removeItem('crm_username');
+    setSignedInInteractively(false);
     setUser(null);
   };
 
@@ -90,7 +111,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, signIn, signOut, loading }}>
+    <AuthContext.Provider value={{ user, signIn, signOut, loading, signedInInteractively }}>
       {children}
     </AuthContext.Provider>
   );

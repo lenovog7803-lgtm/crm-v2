@@ -52,6 +52,7 @@ import MobileNav from './components/MobileNav'
 import CommandPalette from './components/CommandPalette'
 import { useRealtime } from './hooks/useRealtime'
 import { Loader } from './components/Loader'
+import AuroraBackground from './components/AuroraBackground'
 import { iosConfirm } from './components/IOSAlert'
 
 const SEARCH_STORAGE_KEYS = {
@@ -93,7 +94,7 @@ const pageMotion = (page, prev) => {
   return ''
 }
 
-function MainApp() {
+function MainApp({ animateEntry }) {
   const { signOut, user } = useAuth()
   const { show, clearAll } = useToast()
   const role = user?.user?.role
@@ -397,12 +398,9 @@ function MainApp() {
 
   return (
     <div id="crm-app" className="app-root">
-      <div className="aurora-bg">
-        <div ref={orbARef} className="aurora-orb-a" />
-        <div ref={orbBRef} className="aurora-orb-b" />
-      </div>
+      <AuroraBackground orbARef={orbARef} orbBRef={orbBRef} />
 
-      <div className="app-frame">
+      <div className={animateEntry ? 'app-frame app-frame-enter' : 'app-frame'}>
         <Sidebar
           page={page}
           expanded={sidebarExpanded}
@@ -635,7 +633,7 @@ function MainApp() {
 }
 
 function AppContent() {
-  const { user, loading } = useAuth()
+  const { user, loading, signedInInteractively } = useAuth()
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)' }}>
@@ -644,7 +642,7 @@ function AppContent() {
     )
   }
   if (!user) return <Login />
-  return <MainApp />
+  return <MainApp animateEntry={signedInInteractively} />
 }
 
 export default function App() {

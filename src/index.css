@@ -891,24 +891,153 @@ input[type="number"] {
 .gradient-layer { position: absolute; inset: 0; animation: gradientIn 1.6s ease-out both; }
 @keyframes gradientIn { from { opacity: 0; } to { opacity: 1; } }
 
-/* экран входа — лёгкое стекло iOS 26, логотип как иконка приложения */
-.login-card { z-index: 1; width: 420px; max-width: calc(100vw - 32px); padding: 44px 36px 36px; border-radius: 36px !important; font-family: var(--font-sys);
-  background: linear-gradient(160deg, rgba(var(--paper-rgb), 0.58) 0%, rgba(var(--paper-rgb), 0.38) 100%) !important;
-  -webkit-backdrop-filter: blur(40px) saturate(180%); backdrop-filter: blur(40px) saturate(180%);
-  border: 1px solid rgba(255,255,255,calc(0.65 * var(--rim-k))) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,calc(0.85 * var(--rim-k))), 0 40px 100px -30px rgba(20,30,55,0.35) !important; }
-.login-card::after { display: none; }
-.login-icon { width: 88px; height: 88px; margin: 0 auto 22px; border-radius: 24px; background: var(--surface);
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 0 0 0.5px rgba(14,23,38,0.08), 0 12px 30px -10px rgba(20,30,55,0.3), inset 0 -2px 0 rgba(14,23,38,0.04); }
-.login-icon img { width: 62px; height: auto; display: block; }
-/* поля входа — отдельные, подпись сверху, как было изначально */
-.login-field { display: flex; flex-direction: column; gap: 6px; }
-.login-field span { font-size: 13px; font-weight: 500; color: var(--text-2b); padding-left: 4px; }
-.login-field input { width: 100%; box-sizing: border-box; height: 50px; padding: 0 16px; border-radius: 14px; outline: none;
-  border: 1px solid rgba(var(--ink-rgb), 0.1); background: rgba(var(--paper-rgb), 0.85); box-shadow: 0 1px 2px rgba(14,23,38,0.04);
-  font-family: var(--font-sys); font-size: 16px; color: var(--ink); caret-color: var(--fg-1366f0); transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; }
-.login-field input:focus { background: var(--surface); border-color: rgba(var(--rgb-19-102-240), 0.45); box-shadow: 0 0 0 4px rgba(var(--rgb-19-102-240), 0.14); }
+.login-screen {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(16px, 5vw, 56px);
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.login-card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 370px);
+  padding: clamp(22px, 5vw, 32px);
+  border: 1px solid rgba(var(--ink-rgb), 0.09);
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(var(--paper-rgb), 0.71), rgba(var(--paper-rgb), 0.39));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,calc(0.55 * var(--rim-k))),
+    0 22px 65px -33px rgba(20, 42, 87, 0.4);
+  -webkit-backdrop-filter: blur(26px);
+  backdrop-filter: blur(26px);
+}
+
+.login-heading {
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  margin-bottom: 25px;
+}
+
+.login-brand-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgba(var(--ink-rgb), 0.08);
+  border-radius: 16px;
+  background: rgba(var(--rgb-19-102-240), 0.09);
+  color: var(--fg-1366f0);
+}
+
+.login-brand-mark {
+  width: 30px;
+  height: 23px;
+  flex: none;
+  background: currentColor;
+  mask: url('/logo-mark.svg') center / contain no-repeat;
+}
+
+.login-heading h1 {
+  font-size: 24px;
+  font-weight: 690;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.login-form { display: grid; gap: 15px; }
+.login-field { display: grid; min-width: 0; gap: 6px; }
+.login-field > :is(span, label) { color: var(--text-secondary); font-size: 13px; font-weight: 600; }
+.login-field input {
+  width: 100%;
+  height: 48px;
+  padding: 0 13px;
+  border: 1px solid rgba(var(--ink-rgb), 0.13);
+  border-radius: 12px;
+  background: rgba(var(--ink-rgb), 0.035);
+  color: var(--ink);
+  font: 16px var(--font-sys);
+  caret-color: var(--fg-1366f0);
+}
+
+.login-field input:focus-visible,
+.login-card button:focus-visible {
+  outline: 2px solid var(--fg-1366f0);
+  outline-offset: 3px;
+}
+
+.login-password { position: relative; }
+.login-password input { padding-inline-end: 50px; }
+.login-password-toggle {
+  position: absolute;
+  inset: 3px 3px 3px auto;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.login-password-toggle:hover { background: rgba(var(--ink-rgb), 0.07); }
+.login-error { color: var(--fg-c81923); font-size: 13px; }
+.login-form .login-submit {
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  margin-top: 3px;
+  border-radius: 13px;
+  background: #2864c0;
+  color: white;
+  box-shadow: none;
+}
+.login-form .login-submit:hover:enabled { background: #2459ab; }
+.login-form .login-submit:disabled { opacity: 0.82; }
+
+.login-transition::view-transition-group(root) { animation-duration: 390ms; }
+.login-transition::view-transition-image-pair(root) { isolation: isolate; }
+.login-transition::view-transition-old(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  animation: login-form-out 290ms ease-in both;
+}
+.login-transition::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: login-app-reveal 390ms cubic-bezier(0.18, 0.65, 0.24, 1) both;
+}
+
+.app-frame-enter {
+  animation: login-app-reveal 320ms cubic-bezier(0.18, 0.65, 0.24, 1) backwards;
+}
+
+@keyframes login-form-out {
+  from { opacity: 1; }
+  to { opacity: 0; transform: scale(1.02); }
+}
+
+@keyframes login-app-reveal {
+  from { opacity: 0.2; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 620px) {
+  .login-card { border-radius: 23px; }
+  .login-heading { margin-bottom: 21px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-frame-enter,
+  .login-transition::view-transition-group(root),
+  .login-transition::view-transition-old(root),
+  .login-transition::view-transition-new(root) { animation: none; }
+}
 
 /* ===== главные карточки с живым градиентом (дашборд, финансы, рассылка, автопарк, маршрут) ===== */
 .grad-card { position: relative; overflow: hidden; isolation: isolate; color: #fff; border-radius: 26px !important;

@@ -45,7 +45,7 @@ async function req(path, options = {}, retries = 2) {
       });
       if (res.status === 401) {
         onUnauthorized?.();
-        throw new Error('Сессия истекла — войдите заново');
+        throw Object.assign(new Error('Сессия истекла — войдите заново'), { status: 401 });
       }
       if (!res.ok) throw new Error(await res.text());
       return res.json();
