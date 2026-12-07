@@ -113,8 +113,15 @@ function MainApp({ animateEntry }) {
   const linkedOrder = urlParams.get('order')
   const batchParam = linked === 'leads' ? urlParams.get('batch') || '' : ''
   const linkedLeadBatch = /^(latest|\d{4}-\d{2}-\d{2})$/.test(batchParam) ? batchParam : ''
+  const [managedReload] = useState(() => {
+    const target = window.history.state?.managedReload
+    if (!isDirector || !target) return null
+    if (target.page === 'managed-dashboard' || target.page === 'managed-trips') return target
+    return target.page === 'managed-trip-detail' && target.tripId ? target : null
+  })
   const [page, setPage] = useState(() =>
-    linkedOrder ? 'order-detail'
+    managedReload ? managedReload.page
+      : linkedOrder ? 'order-detail'
       : linked === 'mailing' && isDirector ? 'mailing'
       : ['carriers', 'clients', 'plan', 'chats', 'dashboard'].includes(linked) && isDirector ? linked
       : ['managed-dashboard', 'managed-trips'].includes(linked) && isDirector ? linked
@@ -146,7 +153,7 @@ function MainApp({ animateEntry }) {
   const [selectedFleetTripId, setSelectedFleetTripId] = useState(null)
   const [selectedFleetClientId, setSelectedFleetClientId] = useState(null)
   const [selectedFleetOrderId, setSelectedFleetOrderId] = useState(null)
-  const [selectedManagedTripId, setSelectedManagedTripId] = useState(null)
+  const [selectedManagedTripId, setSelectedManagedTripId] = useState(managedReload?.tripId ?? null)
   const [fleetOrderReturn, setFleetOrderReturn] = useState('fleet-trips')
   const [sidebarExpanded, setSidebarExpanded] = useState(true)
 
@@ -280,6 +287,12 @@ function MainApp({ animateEntry }) {
     pushNavState({ page: 'managed-trip-detail', selectedOrderId: null, selectedClientId: null, selectedCarrierId: null, selectedManagedTripId: id })
   }
 
+  const reloadManagedSection = () => {
+    const managedReload = { page, tripId: selectedManagedTripId }
+    window.history.replaceState({ ...window.history.state, managedReload }, '')
+    window.location.reload()
+  }
+
   const handleNav = key => {
     if (key === 'admin' && !isEgorDir) key = 'tasks'
     if (key === 'kudir' && !isDirector) key = 'tasks'
@@ -303,7 +316,7 @@ function MainApp({ animateEntry }) {
   // listen for the browser's back/forward (incl. trackpad/edge swipe) and
   // replay it as an in-app navigation instead of a real page transition.
   useEffect(() => {
-    window.history.replaceState({ page, selectedOrderId, selectedClientId, selectedCarrierId }, '')
+    window.history.replaceState({ page, selectedOrderId, selectedClientId, selectedCarrierId, selectedManagedTripId }, '')
     const onPopState = (e) => {
       if (!e.state) return
       setPage(e.state.page)
@@ -551,10 +564,10 @@ function MainApp({ animateEntry }) {
             {page === 'fleet-plan' && <ErrorBoundary><FleetPlan /></ErrorBoundary>}
 
             {/* ── Борта в управлении ── */}
-            {isDirector && page === 'managed-dashboard' && <ErrorBoundary><ManagedDashboard onOpenTrip={openManagedTrip} onNav={handleNav} /></ErrorBoundary>}
-            {isDirector && page === 'managed-trips' && <ErrorBoundary><ManagedTrips onOpenTrip={openManagedTrip} /></ErrorBoundary>}
+            {isDirector && page === 'managed-dashboard' && <ErrorBoundary onRefresh={reloadManagedSection}><ManagedDashboard onOpenTrip={openManagedTrip} onNav={handleNav} /></ErrorBoundary>}
+            {isDirector && page === 'managed-trips' && <ErrorBoundary onRefresh={reloadManagedSection}><ManagedTrips onOpenTrip={openManagedTrip} /></ErrorBoundary>}
             {isDirector && page === 'managed-trip-detail' && (
-              <ErrorBoundary>
+              <ErrorBoundary onRefresh={reloadManagedSection}>
                 <ManagedTripDetail
                   tripId={selectedManagedTripId}
                   onBack={() => handleNav('managed-trips')}
