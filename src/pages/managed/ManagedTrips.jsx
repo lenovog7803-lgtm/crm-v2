@@ -1,3 +1,4 @@
+import { moneyGroup } from './managedMoney'
 import GlassDialog from '../../components/GlassDialog'
 import ModalScrim from '../../components/ModalScrim'
 import React, { useState, useEffect, useRef } from 'react'
@@ -337,7 +338,7 @@ export default function ManagedTrips({ onOpenTrip }) {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: 6, borderTop: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
                         <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Общий фрахт круга:</span>
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 17, fontWeight: 700, color: 'var(--ink)' }}>
-                          {(t.total_freight || 0).toLocaleString('ru-RU')} ₽
+                          {moneyGroup(t, 'total_freight')}
                         </span>
                       </div>
 
@@ -380,14 +381,14 @@ export default function ManagedTrips({ onOpenTrip }) {
                               background: t.commission_paid ? 'rgba(var(--rgb-30-158-90), 0.1)' : 'rgba(var(--rgb-217-119-6), 0.1)',
                               color: t.commission_paid ? 'var(--fg-1e9e5a)' : 'var(--fg-d97706)',
                             }}>
-                              {t.commission_paid ? 'Забрал' : 'Не забрал'}
+                              {t.commission_paid ? 'Старая отметка' : 'По заявкам'}
                             </span>
                           </div>
                           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700, color: 'var(--fg-1366f0)' }}>
-                            {(t.commission_amount || 0).toLocaleString('ru-RU')} ₽
+                            {moneyGroup(t, 'commission_amount')}
                           </div>
                           <div style={{ fontSize: 10, color: 'var(--text-tertiary)', marginTop: 4 }}>
-                            фрахт: {(t.my_freight || 0).toLocaleString('ru-RU')} ₽
+                            фрахт: {moneyGroup(t, 'my_freight')}
                           </div>
                         </div>
                       </div>

@@ -1,3 +1,4 @@
+import { formatMoney, moneyGroup } from './managedMoney'
 import { useState, useEffect } from 'react'
 import { getManagedDashboard } from '../../api'
 import { CountUp } from '../../components/CountUp'
@@ -13,25 +14,26 @@ import { Grid } from '../../bklit/charts/grid'
 import { ChartTooltip } from '../../bklit/charts/tooltip'
 import '../../bklit/bklit.css'
 
-const money = v => `${Math.round(Number(v) || 0).toLocaleString('ru-RU')} ₽`
+const money = v => formatMoney(v)
 const fmtDate = v => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? String(v).slice(0, 10) : d.toLocaleDateString('ru-RU') }
 const MONTHS_FULL = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
 const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
 const monthLabel = m => { const [y, mo] = String(m).split('-'); return `${MONTHS_FULL[+mo - 1] || mo} ${y}` }
 const mShort = m => { const [y, mo] = String(m).split('-'); return `${MONTHS_SHORT[+mo - 1] || mo} ${String(y).slice(2)}` }
 
-function MonthlyChart({ rows }) {
+function MonthlyChart({ rows, currency = 'RUB' }) {
   if (!rows || rows.length === 0) {
     return <div style={{ fontSize: 12, color: 'var(--text-tertiary)', padding: '20px 0' }}>Пока нет рейсов для графика</div>
   }
-  const data = rows.map(r => ({
-    month: mShort(r.month),
-    fullMonth: monthLabel(r.month),
-    commission: Math.max(0, r.commission_amount || 0),
-    total: r.total_freight || 0,
-    vat: r.vat_freight || 0,
-    trips: r.trips_count || 0,
-  }))
+  const data = rows.map(r => {
+    const amounts = r.currency_totals?.[currency] || (currency === 'RUB' ? r : {})
+    return {
+      month: mShort(r.month), fullMonth: monthLabel(r.month),
+      commission: Math.max(0, amounts.commission_amount || 0),
+      total: amounts.total_freight || 0, vat: amounts.vat_freight || 0,
+      trips: r.trips_count || 0,
+    }
+  })
   return (
     <div className="bklit" style={{ height: 220 }}>
       <BarChart data={data} xDataKey="month" aspectRatio="auto" margin={{ left: 8, right: 8, top: 12, bottom: 28 }}>
@@ -41,9 +43,9 @@ function MonthlyChart({ rows }) {
         <ChartTooltip
           dotColor={() => 'var(--chart-line-primary)'}
           rows={p => [
-            { color: 'var(--chart-line-primary)', label: 'Комиссия', value: money(p.commission) },
-            { color: 'var(--fg-7c3aed)', label: 'Общий фрахт', value: money(p.total) },
-            { color: 'var(--fg-148f48)', label: 'С НДС', value: money(p.vat) },
+            { color: 'var(--chart-line-primary)', label: 'Комиссия', value: formatMoney(p.commission, currency) },
+            { color: 'var(--fg-7c3aed)', label: 'Общий фрахт', value: formatMoney(p.total, currency) },
+            { color: 'var(--fg-148f48)', label: 'С НДС', value: formatMoney(p.vat, currency) },
           ]}
         />
       </BarChart>
@@ -74,6 +76,7 @@ export default function ManagedDashboard({ onOpenTrip, onNav }) {
   if (!d) return <Loader padding={20} />
 
   const trips = d.trips || []
+  const byn = d.currency_totals?.BYN
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -101,16 +104,19 @@ export default function ManagedDashboard({ onOpenTrip, onNav }) {
             <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 800, fontSize: 40, letterSpacing: '-0.03em', lineHeight: 1, marginTop: 4, color: '#fff' }}>
               <CountUp value={d.commission_amount} />
             </div>
-            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 6 }}>RUB</div>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 6 }}>RUB{byn?.commission_amount ? ` · ${formatMoney(byn.commission_amount, 'BYN')}` : ''}</div>
             <div style={{ display: 'flex', gap: 24, marginTop: 20 }}>
               <div>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', marginBottom: 2 }}>Забрано</div>
-                <div style={{ fontWeight: 700, fontSize: 15 }}><CountUp value={d.commission_paid_sum} format={money} /></div>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', marginBottom: 2 }}>Получено по заявкам</div>
+                <div style={{ fontWeight: 700, fontSize: 15 }}>{moneyGroup(d, 'commission_paid_sum')}</div>
               </div>
               <div>
-                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', marginBottom: 2 }}>Остаток налом</div>
-                <div style={{ fontWeight: 700, fontSize: 15, color: '#FFE2C2' }}><CountUp value={d.commission_remaining} format={money} /></div>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', marginBottom: 2 }}>Остаток по заявкам</div>
+                <div style={{ fontWeight: 700, fontSize: 15, color: '#FFE2C2' }}>{moneyGroup(d, 'commission_remaining')}</div>
               </div>
+            </div>
+            <div style={{ fontSize: 12, marginTop: 8, color: '#fff' }}>
+              На счёт: {moneyGroup(d, 'bank_received')}<br />Наличными: {moneyGroup(d, 'cash_received')}
             </div>
           </div>
         </div>
@@ -123,7 +129,8 @@ export default function ManagedDashboard({ onOpenTrip, onNav }) {
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 6 }}>RUB</div>
           <div style={{ marginTop: 14, fontSize: 12, color: 'var(--text-3)', fontWeight: 600 }}>
-            мои загрузки {money(d.my_freight)}
+            мои загрузки {moneyGroup(d, 'my_freight')}
+            {byn?.total_freight > 0 && <div>Фрахт в BYN: {formatMoney(byn.total_freight, 'BYN')}</div>}
           </div>
         </div>
 
@@ -165,7 +172,12 @@ export default function ManagedDashboard({ onOpenTrip, onNav }) {
           </div>
           <span style={{ fontSize: 12, color: 'var(--text-3)' }}>Наведите на столбик для деталей</span>
         </div>
+        <div style={{ fontSize: 12, color: 'var(--text-3)' }}>RUB</div>
         <MonthlyChart rows={d.by_month || []} />
+        {(d.by_month || []).some(row => row.currency_totals?.BYN?.total_freight > 0) && <>
+          <div style={{ fontSize: 12, color: 'var(--text-3)' }}>BYN</div>
+          <MonthlyChart rows={d.by_month} currency="BYN" />
+        </>}
       </div>
 
       {/* Список рейсов за период */}
@@ -228,7 +240,7 @@ export default function ManagedDashboard({ onOpenTrip, onNav }) {
                 <div style={{ textAlign: 'right', minWidth: 110 }}>
                   <div style={{ fontSize: 12, color: 'var(--text-3)' }}>Мои {t.commission_rate ?? 8}%</div>
                   <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--fg-1366f0)' }}>
-                    {money(t.commission_amount)}
+                    {moneyGroup(t, 'commission_amount')}
                   </div>
                 </div>
               </div>

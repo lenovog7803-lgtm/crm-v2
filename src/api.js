@@ -450,3 +450,10 @@ export async function downloadManagedOrderFile(id, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export const deleteManagedOrder = (id) => req(`/managed/orders/${id}`, { method: 'DELETE' });
+
+export const addManagedCommissionReceipt = (orderId, data) =>
+  req(`/managed/orders/${encodeURIComponent(orderId)}/commission-receipts`, {
+    method: 'POST', body: JSON.stringify(data),
+  }, 0)
+export const voidManagedCommissionReceipt = (orderId, receiptId) =>
+  req(`/managed/orders/${encodeURIComponent(orderId)}/commission-receipts/${encodeURIComponent(receiptId)}`, { method: 'DELETE' }, 0)

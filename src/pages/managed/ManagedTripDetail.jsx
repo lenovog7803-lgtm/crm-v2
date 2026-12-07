@@ -1,3 +1,4 @@
+import { formatMoney, moneyGroup, orderCurrency, commissionReceipts } from './managedMoney'
 import GlassDialog from '../../components/GlassDialog'
 import ModalScrim from '../../components/ModalScrim'
 import React, { useState, useEffect, useCallback } from 'react'
@@ -148,12 +149,12 @@ function OrderCard({ order, onOpen }) {
       </span>
       <span className="managed-order-card-route">
         <strong>{order.route_from || '—'} → {order.route_to || '—'}</strong>
-        <strong>{Number(order.rate || 0).toLocaleString('ru-RU')} ₽</strong>
+        <strong>{formatMoney(order.rate, orderCurrency(order))}</strong>
       </span>
       <span className="managed-order-customer">{order.client_name || 'Заказчик не указан'}</span>
       <span className="managed-order-card-tail">
         <span>{dates}</span>
-        <span>{order.source_file && 'Файл · '}Открыть <span aria-hidden="true">›</span></span>
+        <span>{commissionReceipts(order).length > 0 && 'Комиссия · '}{order.source_file && 'Файл · '}Открыть <span aria-hidden="true">›</span></span>
       </span>
     </button>
   )
@@ -199,29 +200,8 @@ export default function ManagedTripDetail({ tripId, onBack }) {
   const vatCompleted = Boolean(trip.fuel_vat_completed)
   const vatPct = vatPlan > 0 ? Math.min(100, Math.round((vatFact / vatPlan) * 100)) : 100
 
-  const totalFreight = Number(trip.total_freight) || 0
-  const myFreight = Number(trip.my_freight) || 0
   const commRate = Number(trip.commission_rate ?? 8)
-  const commAmount = Number(trip.commission_amount) || 0
   const advances = Number(trip.advances_amount) || 0
-  const commRemaining = Number(trip.commission_remaining) || 0
-  const isPaid = Boolean(trip.commission_paid)
-
-  // Переключение статуса выплаты комиссии
-  const toggleCommissionPaid = async () => {
-    try {
-      const nextPaid = !isPaid
-      await updateManagedTrip(tripId, { commission_paid: nextPaid })
-      setData(prev => ({
-        ...prev,
-        trip: { ...prev.trip, commission_paid: nextPaid }
-      }))
-      show(nextPaid ? 'Отмечено: комиссия получена' : 'Отметка снята', { type: 'info' })
-    } catch (e) {
-      show('Ошибка: ' + (e.message || e), { type: 'error' })
-    }
-  }
-
   // Переключение статуса рейса
   const handleStatusChange = async (newStatus) => {
     try {
@@ -372,7 +352,7 @@ export default function ManagedTripDetail({ tripId, onBack }) {
               ОБЩИЙ ФРАХТ КРУГА
             </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 800, color: 'var(--ink)', marginBottom: 4 }}>
-              {totalFreight.toLocaleString('ru-RU')} ₽
+              {moneyGroup(trip, 'total_freight')}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
               Всего заявок в рейсе: {data.orders?.length || 0}
@@ -391,7 +371,7 @@ export default function ManagedTripDetail({ tripId, onBack }) {
               ФРАХТ МОИХ ЗАГРУЗОК
             </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 800, color: 'var(--fg-1366f0)', marginBottom: 4 }}>
-              {myFreight.toLocaleString('ru-RU')} ₽
+              {moneyGroup(trip, 'my_freight')}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
               Заявок под {commRate}% комиссии: {data.orders?.filter(o => o.is_my_load !== false).length || 0}
@@ -408,26 +388,13 @@ export default function ManagedTripDetail({ tripId, onBack }) {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
               <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-tertiary)' }}>
-                МОИ {commRate}% НАЛОМ
+                МОИ {commRate}%
               </span>
 
-              {/* Кнопка статуса выплаты */}
-              <button
-                onClick={toggleCommissionPaid}
-                className="btn-bare"
-                style={{
-                  fontSize: 11, fontWeight: 600, padding: '3px 8px', borderRadius: 9999,
-                  background: isPaid ? 'rgba(var(--rgb-30-158-90), 0.12)' : 'rgba(var(--rgb-217-119-6), 0.12)',
-                  color: isPaid ? 'var(--fg-1e9e5a)' : 'var(--fg-d97706)',
-                  cursor: 'pointer',
-                }}
-              >
-                {isPaid ? '✓ Забрал' : 'Не забрал'}
-              </button>
             </div>
 
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 22, fontWeight: 800, color: 'var(--fg-1366f0)', marginBottom: 4 }}>
-              {commAmount.toLocaleString('ru-RU')} ₽
+              {moneyGroup(trip, 'commission_amount')}
             </div>
 
             {advances > 0 && (
@@ -437,11 +404,11 @@ export default function ManagedTripDetail({ tripId, onBack }) {
             )}
           </div>
 
-          <div style={{ paddingTop: 8, borderTop: '1px solid rgba(var(--ink-rgb), 0.06)' }}>
-            <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>Остаток на руки: </span>
-            <b style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: commRemaining > 0 ? 'var(--ink)' : 'var(--fg-1e9e5a)' }}>
-              {commRemaining.toLocaleString('ru-RU')} ₽
-            </b>
+          <div style={{ paddingTop: 8, borderTop: '1px solid rgba(var(--ink-rgb), 0.06)', fontSize: 12 }}>
+            <div>Получено на счёт: <b>{moneyGroup(trip, 'bank_received')}</b></div>
+            <div>Получено наличными: <b>{moneyGroup(trip, 'cash_received')}</b></div>
+            <div>Осталось по заявкам: <b>{moneyGroup(trip, 'commission_remaining')}</b></div>
+            {trip.commission_paid && <small>Историческая отметка «Забрал» по рейсу. Не разбита по заявкам.</small>}
           </div>
         </div>
       </div>
@@ -535,7 +502,7 @@ export default function ManagedTripDetail({ tripId, onBack }) {
       )}
 
       {viewingOrder && (
-        <ManagedOrderDetailModal order={viewingOrder}
+        <ManagedOrderDetailModal order={viewingOrder} commissionRate={commRate} legacySettled={trip.commission_paid}
           onClose={() => setViewingOrder(null)}
           onAttachmentSaved={saved => {
             setViewingOrder(current => current?.id === saved.id ? saved : current)

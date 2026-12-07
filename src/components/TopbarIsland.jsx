@@ -1,3 +1,4 @@
+import { moneyGroup } from '../pages/managed/managedMoney'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getGoals, getOrders, getFleetAnalytics, getFleetGoals, getManagedDashboard, getTasks, getLeads, getLeadsAnalytics, getKudirEntries, getMissingPP } from '../api'
@@ -73,8 +74,8 @@ function buildIsland(page, meta, goals, orders, now, extra = {}) {
       ? (m.scopeLabel ? `всего рейсов: ${m.trips_count}` : `${m.trips_count} рейсов в месяце`)
       : 'рейсов пока нет'
     return { title: `Борта в управлении — ${scope}`, sub, stats: [
-      { label: 'Моя комиссия', value: `${int(m.commission_amount)} ₽`, sub: `остаток ${int(m.commission_remaining)} ₽`, color: 'var(--fg-1366f0)' },
-      { label: 'Общий фрахт', value: `${int(m.total_freight)} ₽`, sub: `моих: ${int(m.my_freight)} ₽`, color: 'var(--fg-7c3aed)' },
+      { label: 'Моя комиссия', value: moneyGroup(m, 'commission_amount'), sub: `остаток ${moneyGroup(m, 'commission_remaining')}`, color: 'var(--fg-1366f0)' },
+      { label: 'Общий фрахт', value: moneyGroup(m, 'total_freight'), sub: `моих: ${moneyGroup(m, 'my_freight')}`, color: 'var(--fg-7c3aed)' },
       { label: 'Отбито с НДС', value: `${int(m.vat_freight)} ₽`, sub: m.trips_count ? `отбито в ${m.vat_completed_count} из ${m.trips_count}` : 'нет рейсов', color: 'var(--fg-148f48)' },
       { label: 'Рейсы', value: int(m.trips_count), sub: `в работе ${m.active_count || 0} · закрыто ${m.closed_count || 0}` },
     ] }

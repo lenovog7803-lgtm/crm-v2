@@ -52,6 +52,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
     weight_tons: order?.weight_tons != null ? order.weight_tons : '',
     volume_m3: order?.volume_m3 != null ? order.volume_m3 : '',
     rate: order?.rate != null ? order.rate : '',
+    rate_currency: order?.rate_currency === 'BYN' ? 'BYN' : 'RUB',
     payment_type: order?.payment_type || 'vat', // 'vat' | 'cash'
     payment_terms: order?.payment_terms || '',
     is_my_load: order?.is_my_load !== undefined ? !!order.is_my_load : true,
@@ -508,10 +509,11 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
           {/* Сумма фрахта и Тип оплаты */}
           <div className="dialog-form-section dialog-form-divider">
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.8fr', gap: 12, alignItems: 'center' }}>
-              <Field label="Сумма фрахта (₽)">
+              <Field label="Сумма фрахта">
                 <input
                   required
                   type="number"
+                  min="0" step="0.01"
                   value={form.rate}
                   onChange={e => set('rate', e.target.value)}
                   placeholder="145 000"
@@ -532,6 +534,13 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
               </Field>
             </div>
 
+            <Field label="Валюта фрахта">
+              <select aria-label="Валюта фрахта" value={form.rate_currency}
+                onChange={e => set('rate_currency', e.target.value)} style={iStyle}>
+                <option value="RUB">RUB · российские рубли</option>
+                <option value="BYN">BYN · белорусские рубли</option>
+              </select>
+            </Field>
             <div>
               <Field label="Сроки оплаты">
                 <input
@@ -545,7 +554,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
 
             <div style={{ marginTop: 10, fontSize: 11, color: form.payment_type === 'vat' ? 'var(--fg-1366f0)' : 'var(--text-tertiary)' }}>
               {form.payment_type === 'vat'
-                ? '• Заявка идёт в зачёт отбивки топлива по НДС'
+                ? (form.rate_currency === 'BYN' ? '• Фрахт в BYN учитывается отдельно от плана топлива в RUB' : '• Заявка идёт в зачёт отбивки топлива по НДС')
                 : '• Заявка без НДС (не входит в лимит топлива)'}
             </div>
           </div>
