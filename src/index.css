@@ -2977,3 +2977,94 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
     justify-content: center;
   }
 }
+
+.mobile-more-header > div { margin-bottom: 12px !important; }
+.mobile-more-sections { display: grid; gap: 12px; }
+.mobile-more-section + .mobile-more-section {
+  border-top: 1px solid rgba(var(--ink-rgb), 0.1);
+  padding-top: 10px;
+}
+.mobile-more-section h2 {
+  margin: 0 0 7px;
+  padding-inline: 5px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+}
+.mobile-more-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 6px;
+}
+.mobile-more-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 47px;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  font: 550 13px/1.2 var(--font-sys);
+  cursor: pointer;
+}
+.mobile-more-link:is(:hover, :focus-visible) {
+  background: rgba(var(--ink-rgb), 0.055);
+}
+.mobile-more-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  background: rgba(var(--ink-rgb), 0.06);
+  color: var(--text-secondary);
+}
+.mobile-more-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mobile-more-link[aria-current="page"] {
+  background: rgba(var(--rgb-19-102-240), 0.1);
+  color: var(--fg-1366f0);
+  font-weight: 650;
+}
+.mobile-more-link[aria-current="page"] .mobile-more-icon {
+  background: rgba(var(--rgb-19-102-240), 0.09);
+  color: inherit;
+}
+.mobile-more-count {
+  flex: none;
+  padding: 2px 5px;
+  border-radius: 99px;
+  background: rgba(var(--rgb-200-25-35), 0.12);
+  color: var(--fg-c81923);
+  font: 700 10px/1.2 var(--font-sys);
+}
+@media (max-width: 768px) {
+  #crm-app > .modal-overlay:has(> .mobile-more-sheet) {
+    --sheet-scrim-fill: var(--dialog-scrim);
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  #crm-app .mobile-more-sheet {
+    align-self: end;
+    margin: 0 auto !important;
+    max-width: 520px !important;
+    max-height: 90dvh;
+    background: var(--crm-glass-fill) !important;
+    -webkit-backdrop-filter: var(--crm-glass-filter) !important;
+    backdrop-filter: var(--crm-glass-filter) !important;
+  }
+
+  .topbar-actions-menu {
+    min-width: 174px;
+  }
+  .topbar-actions-menu > button {
+    min-height: 44px;
+    font-size: 14px;
+  }
+}

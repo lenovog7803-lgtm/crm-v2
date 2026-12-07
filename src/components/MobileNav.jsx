@@ -1,14 +1,12 @@
 import { useState } from 'react'
 import { TabBar } from 'glisse'
 import { useAuth } from '../AuthContext'
-import { ModalOverlay, useSheet } from './Modal'
+import { ModalHeader, ModalOverlay } from './Modal'
 import { PopNumber } from './Transitions'
 
 // Нижняя панель на телефоне — не больше 5 вкладок (как в iOS); всё остальное — в «Ещё».
-// «Ещё» оформлено как «Настройки» iPhone: серый фон, белые скруглённые группы,
-// цветные иконки-квадратики, системный шрифт, «Готово» справа.
 const g = (d) => (
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 )
 const ICONS = {
   tasks: g(<><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></>),
@@ -30,32 +28,32 @@ const ICONS = {
 }
 const MORE_SECTIONS = [
   { title: 'Работа', items: [
-    { key: 'tasks', label: 'Задачи', icon: 'tasks', color: 'var(--fg-ff9500)', badge: 'pendingTasks' },
-    { key: 'finance', label: 'Финансы', icon: 'money', color: 'var(--fg-34c759)' },
-    { key: 'leads', label: 'База обзвона', icon: 'leads', color: 'var(--fg-007aff)', badge: 'newLeads' },
-    { key: 'chats', label: 'Чаты', icon: 'chats', color: 'var(--fg-1366f0)', director: true },
-    { key: 'mailing', label: 'Рассылка', icon: 'mailing', color: 'var(--fg-5856d6)', badge: 'newReplies', director: true },
+    { key: 'tasks', label: 'Задачи', icon: 'tasks', badge: 'pendingTasks' },
+    { key: 'finance', label: 'Финансы', icon: 'money' },
+    { key: 'leads', label: 'База обзвона', icon: 'leads', badge: 'newLeads' },
+    { key: 'chats', label: 'Чаты', icon: 'chats', director: true },
+    { key: 'mailing', label: 'Рассылка', icon: 'mailing', badge: 'newReplies', director: true },
   ] },
   { title: 'Свой автопарк', fleet: true, items: [
-    { key: 'fleet-dashboard', label: 'Дашборд автопарка', icon: 'dashboard', color: 'var(--fg-30b0c7)' },
-    { key: 'fleet-trips', label: 'Рейсы', icon: 'route', color: 'var(--fg-30b0c7)' },
-    { key: 'fleet-plan', label: 'План автопарка', icon: 'target', color: 'var(--fg-30b0c7)' },
-    { key: 'fleet-clients', label: 'Клиенты автопарка', icon: 'clients', color: 'var(--fg-30b0c7)' },
-    { key: 'fleet-vehicles', label: 'Машины и водители', icon: 'fleet', color: 'var(--fg-30b0c7)' },
+    { key: 'fleet-dashboard', label: 'Дашборд автопарка', icon: 'dashboard' },
+    { key: 'fleet-trips', label: 'Рейсы', icon: 'route' },
+    { key: 'fleet-plan', label: 'План автопарка', icon: 'target' },
+    { key: 'fleet-clients', label: 'Клиенты автопарка', icon: 'clients' },
+    { key: 'fleet-vehicles', label: 'Машины и водители', icon: 'fleet' },
   ] },
   { title: 'Борта в управлении', director: true, items: [
-    { key: 'managed-dashboard', label: 'Дашборд бортов', icon: 'dashboard', color: 'var(--fg-1366f0)' },
-    { key: 'managed-trips', label: 'Рейсы бортов', icon: 'route', color: 'var(--fg-1366f0)' },
+    { key: 'managed-dashboard', label: 'Дашборд бортов', icon: 'dashboard' },
+    { key: 'managed-trips', label: 'Рейсы бортов', icon: 'route' },
   ] },
   { title: 'Отчёты и учёт', director: true, items: [
-    { key: 'plan', label: 'План', icon: 'target', color: 'var(--fg-1366f0)' },
-    { key: 'reports', label: 'Отчёты', icon: 'reports', color: '#AF52DE' },
-    { key: 'kudir', label: 'КУДиР', icon: 'book', color: '#A2845E' },
+    { key: 'plan', label: 'План', icon: 'target' },
+    { key: 'reports', label: 'Отчёты', icon: 'reports' },
+    { key: 'kudir', label: 'КУДиР', icon: 'book' },
   ] },
   { title: 'Служебное', items: [
-    { key: 'trash', label: 'Корзина', icon: 'trash', color: '#8E8E93' },
-    { key: 'backups', label: 'Резервные копии', icon: 'backup', color: '#636366', egor: true },
-    { key: 'admin', label: 'Администрирование', icon: 'shield', color: 'var(--fg-ff3b30)', egor: true },
+    { key: 'trash', label: 'Корзина', icon: 'trash' },
+    { key: 'backups', label: 'Резервные копии', icon: 'backup', egor: true },
+    { key: 'admin', label: 'Администрирование', icon: 'shield', egor: true },
   ] },
 ]
 
@@ -165,22 +163,12 @@ const ACTIVE_KEYS = {
   'order-detail': 'orders',
   'client-detail': 'clients',
   'carrier-detail': 'carriers',
+  'fleet-trip-detail': 'fleet-trips',
+  'fleet-client-detail': 'fleet-clients',
+  'managed-trip-detail': 'managed-trips',
 }
 const MORE_KEYS = new Set(['fleet-trip-detail', 'fleet-client-detail', 'fleet-order-detail', 'fleet-analytics', 'managed-trip-detail',
   ...MORE_SECTIONS.flatMap(sec => sec.items.map(i => i.key))])
-
-const SYS_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif'
-
-function SheetDone({ onClose }) {
-  const sheet = useSheet()
-  return (
-    <button onClick={() => (sheet ? sheet.requestClose() : onClose())}
-      style={{ position: 'absolute', right: 0, top: 0, border: 'none', background: 'none', padding: '4px 4px 4px 12px',
-        color: 'var(--fg-007aff)', fontFamily: SYS_FONT, fontSize: 17, fontWeight: 600, cursor: 'pointer' }}>
-      Готово
-    </button>
-  )
-}
 
 function MoreSheet({ page, counts, onNav, onClose }) {
   const { user } = useAuth()
@@ -193,41 +181,33 @@ function MoreSheet({ page, counts, onNav, onClose }) {
     .map(sec => ({ ...sec, items: sec.items.filter(i => (!i.director || isDirector) && (!i.egor || isEgor)) }))
     .filter(sec => sec.items.length)
   return (
-    <ModalOverlay onClose={onClose}
-      panelStyle={{ background: 'var(--fill)', fontFamily: SYS_FONT, maxHeight: '92dvh', overflowY: 'auto' }}
-      bodyStyle={{ padding: '18px 0 8px' }}>
-      <div style={{ position: 'relative', textAlign: 'center', marginBottom: 18, minHeight: 26 }}>
-        <span style={{ fontSize: 17, fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.01em' }}>Разделы</span>
-        <SheetDone onClose={onClose} />
+    <ModalOverlay onClose={onClose} panelClassName="mobile-more-sheet"
+      bodyStyle={{ padding: '25px 14px calc(13px + env(safe-area-inset-bottom))' }}>
+      <div className="mobile-more-header">
+        <ModalHeader title="Разделы" onClose={onClose} />
       </div>
-      {sections.map(sec => (
-        <div key={sec.title} style={{ marginBottom: 22 }}>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.02em', padding: '0 16px 7px' }}>{sec.title}</div>
-          <div style={{ borderRadius: 12, background: 'var(--surface)', overflow: 'hidden' }}>
-            {sec.items.map((it, idx) => {
-              const active = page === it.key
-              const n = it.badge ? counts?.[it.badge] : 0
-              return (
-                <button key={it.key} className="ios-row" onClick={() => { onNav(it.key); onClose() }}
-                  style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, minHeight: 52, padding: '0 14px 0 14px',
-                    border: 'none', background: 'var(--surface)', fontFamily: SYS_FONT, textAlign: 'left', cursor: 'pointer' }}>
-                  <span style={{ width: 30, height: 30, borderRadius: 8, background: it.color, flexShrink: 0,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{ICONS[it.icon]}</span>
-                  {/* разделитель начинается от текста, а не от края — как в iOS */}
-                  <span style={{ flex: 1, alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 8,
-                    borderTop: idx ? '0.5px solid rgba(var(--sep-rgb), 0.29)' : 'none' }}>
-                    <span style={{ flex: 1, fontSize: 17, color: 'var(--ink)', fontWeight: active ? 600 : 400, letterSpacing: '-0.02em' }}>{it.label}</span>
-                    {n > 0 && <span style={{ minWidth: 22, height: 22, borderRadius: 12, background: 'var(--bg-ff3b30)', color: '#fff', fontSize: 13, fontWeight: 600,
-                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '0 7px' }}>{n > 99 ? '99+' : n}</span>}
-                    {active && <span style={{ color: 'var(--fg-007aff)', fontSize: 15, fontWeight: 600 }}>✓</span>}
-                    <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="#C4C4C7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 1l6 6-6 6"/></svg>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      ))}
+      <nav className="mobile-more-sections" aria-label="Дополнительные разделы CRM">
+        {sections.map(section => (
+          <section key={section.title} className="mobile-more-section">
+            <h2>{section.title}</h2>
+            <div className="mobile-more-grid">
+              {section.items.map(item => {
+                const active = (ACTIVE_KEYS[page] || page) === item.key
+                const count = item.badge ? counts?.[item.badge] : 0
+                return (
+                  <button type="button" key={item.key} className="mobile-more-link"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => { onNav(item.key); onClose() }}>
+                    <span className="mobile-more-icon">{ICONS[item.icon]}</span>
+                    <span className="mobile-more-label">{item.label}</span>
+                    {count > 0 && <span className="mobile-more-count">{count > 99 ? '99+' : count}</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        ))}
+      </nav>
     </ModalOverlay>
   )
 }

@@ -11,7 +11,7 @@ const SheetCtx = createContext(null)
 
 export const useSheet = () => useContext(SheetCtx)
 
-export function ModalOverlay({ onClose, children, panelStyle, bodyStyle }) {
+export function ModalOverlay({ onClose, children, panelClassName, panelStyle, bodyStyle }) {
   const isMobile = useIsMobile()
   const overlayRef = useRef(null)
   const scrimRef = useRef(null)
@@ -175,9 +175,9 @@ export function ModalOverlay({ onClose, children, panelStyle, bodyStyle }) {
       >
         {isMobile && (
           <div ref={scrimRef} onClick={() => requestClose()}
-            style={{ position: 'absolute', inset: 0, background: 'rgba(var(--ink-rgb), 0.3)', opacity: 0, willChange: 'opacity' }} />
+            style={{ position: 'absolute', inset: 0, background: 'var(--sheet-scrim-fill, rgba(var(--ink-rgb), 0.3))', opacity: 0, willChange: 'opacity' }} />
         )}
-        <div ref={panelRef} className="modal-panel ios-sheet glass-dialog" role="dialog" aria-modal="true"
+        <div ref={panelRef} className={`modal-panel ios-sheet glass-dialog${panelClassName ? ` ${panelClassName}` : ''}`} role="dialog" aria-modal="true"
           aria-labelledby={titleId} aria-label="Окно CRM" tabIndex={-1} style={{
           margin: 'auto',
           background: isMobile ? 'var(--surface)' : 'rgba(var(--paper-rgb), 0.97)',
