@@ -1,3 +1,5 @@
+import ManagedCommissionReceipts from './ManagedCommissionReceipts'
+import { formatMoney, orderCurrency } from './managedMoney'
 import { useRef, useState } from 'react'
 import { downloadManagedOrderFile, updateManagedOrder } from '../../api'
 import GlassDialog from '../../components/GlassDialog'
@@ -68,14 +70,14 @@ function RouteStop({ label, date, address, phone }) {
   )
 }
 
-export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDelete, onAttachmentSaved }) {
+export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDelete, onAttachmentSaved, commissionRate, legacySettled }) {
   const [downloading, setDownloading] = useState(false)
   const [fileError, setFileError] = useState('')
   const [attaching, setAttaching] = useState(false)
   const [copied, setCopied] = useState(false)
   const [manualCopy, setManualCopy] = useState(false)
   const fileInput = useRef(null)
-  const money = `${Number(order.rate || 0).toLocaleString('ru-RU')} ₽`
+  const money = formatMoney(order.rate, orderCurrency(order))
 
   async function attach(event) {
     const file = event.target.files?.[0]
@@ -161,6 +163,8 @@ export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDele
           </div>
           {fileError && <p className="managed-order-file-error" role="alert">{fileError}</p>}
         </div>
+
+        <ManagedCommissionReceipts key={order.id} order={order} commissionRate={commissionRate} legacySettled={legacySettled} onSave={onAttachmentSaved} />
 
         <details className="managed-order-more">
           <summary>Подробности заявки</summary>

@@ -142,6 +142,7 @@ export function parseOrderText(value) {
   const text = normalizeDates(value.normalize('NFKC').replace(/\r/g, '').replace(/[ \t]+/g, ' '))
   const stop = stopDetails(text)
   const orderNumber = firstGroup(text, /(?:договор\s*[-–—]\s*заявка|заявка|поручение)(?:\s+на\s+разовую\s+перевозку)?\s*(?:[А-ЯЁ]{1,3} *[-–]? *)?(?:№|N[°ºoо0]?[.]?|#)\s*([\wа-яё/-]*\d[\wа-яё/-]*(?:\s+от\s+\d{1,2}[./]\d{1,2}[./]\d{2,4})?)/iu)
+  const bynRate = firstGroup(text, /(?:^|\n)\s*(?:(?:\d+\.\s*)?(?:ставка|фрахт|стоимость)(?:\s+перевозки)?[ :—–|\-]*\n?\s*|)(\d[\d ]*(?:[.,]\d+)?)\s*(?:BYN\b|Br\b|бел(?:орусских|орусских\s+рублей|\.)\s*руб(?:лей|ля)?\.?)/iu)
   const paymentLine = text.match(/(?:^|\n)[^\n]*?(?:стоимость|ставка|фрахт)[ :—–|\-]*\n? *([\d][\d ]*(?:[.,]\d+)?) *(?:руб\.?|RUB|₽)([^\n]*)/iu)
     || text.match(/(?:^|\n) *([\d][\d ]*(?:[.,]\d+)?) *(?:руб\.?|RUB|₽)([^\n]*)/iu)
   const tableTerms = labeledValue(text, 'условия оплаты|оплата')
@@ -171,7 +172,8 @@ export function parseOrderText(value) {
     cargo: cargo || cargoRow?.[1]?.trim(),
     weight_tons: (weight || tableWeight) ? number(weight || tableWeight) : cargoRow ? number(cargoRow[2]) / 1000 : undefined,
     volume_m3: number(volume || tableVolume || cargoRow?.[3]),
-    rate: number(tableRate || chatRate || priceLine?.[1] || paymentLine?.[1]),
+    rate: number(bynRate || tableRate || chatRate || priceLine?.[1] || paymentLine?.[1]),
+    rate_currency: bynRate ? 'BYN' : (tableRate || chatRate || priceLine || paymentLine) ? 'RUB' : undefined,
     payment_type: tax,
     payment_terms: terms || undefined,
   }
