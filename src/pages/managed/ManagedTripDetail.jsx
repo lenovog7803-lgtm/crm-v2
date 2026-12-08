@@ -1,10 +1,10 @@
 import { formatMoney, moneyGroup, orderCurrency, commissionReceipts } from './managedMoney'
 import GlassDialog from '../../components/GlassDialog'
 import ModalScrim from '../../components/ModalScrim'
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import {
   getManagedTrip, updateManagedTrip, deleteManagedTrip,
-  deleteManagedOrder
+  deleteManagedOrder, updateManagedOrder
 } from '../../api'
 import { useToast } from '../../components/Toast'
 import { prepareOrderRecognition } from './recognizeOrderFile'
@@ -139,10 +139,13 @@ function EditManagedTripModal({ trip, onClose, onSaved }) {
   )
 }
 
-function OrderCard({ order, onOpen }) {
+const orderDragType = 'application/x-crm-managed-order'
+
+function OrderCard({ order, onOpen, onDragStart, onDragEnd }) {
   const dates = [order.load_date, order.unload_date].filter(Boolean).map(fmtDate).join(' → ')
   return (
-    <button type="button" className="card managed-order-card" onClick={onOpen}>
+    <button type="button" className="card managed-order-card" onClick={onOpen}
+      draggable onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <span className="managed-order-card-top">
         <span className="managed-order-number">{order.order_number || 'Заявка'}</span>
         <span>{order.payment_type === 'vat' ? 'С НДС' : 'Без НДС'}</span>
@@ -160,6 +163,53 @@ function OrderCard({ order, onOpen }) {
   )
 }
 
+function OrderLane({ direction, orders, onAdd, onOpen, dragFrom, onStart, onEnd, onDrop }) {
+  const backward = direction === 'backward'
+  const canDrop = dragFrom !== null && dragFrom !== direction
+  const [over, setOver] = useState(false)
+
+  const acceptDrag = event => {
+    if (!canDrop || !event.dataTransfer.types.includes(orderDragType)) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+    setOver(true)
+  }
+
+  return (
+    <section className="managed-order-lane" aria-label={backward ? 'Обратка' : 'Прямой рейс'}
+      data-drop-target={canDrop || undefined}
+      data-drag-over={canDrop && over || undefined}
+      onDragOver={acceptDrag}
+      onDragLeave={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOver(false)
+      }}
+      onDrop={event => {
+        setOver(false)
+        if (!canDrop || !event.dataTransfer.types.includes(orderDragType)) return
+        event.preventDefault()
+        onDrop(event, direction)
+      }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
+          {backward ? 'Обратка' : 'Прямой рейс'} ({orders.length})
+        </div>
+        <button type="button" onClick={() => onAdd(direction)} className="btn-ghost"
+          style={{ padding: '6px 12px', fontSize: 12, borderRadius: 8, color: 'var(--fg-1366f0)' }}>
+          {backward ? '+ Заявка на обратку' : '+ Заявка на прямой'}
+        </button>
+      </div>
+      {orders.length ? orders.map(order => (
+        <OrderCard key={order.id} order={order} onOpen={() => onOpen(order)}
+          onDragStart={event => onStart(event, order.id, direction)} onDragEnd={onEnd} />
+      )) : (
+        <div className="card" style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>
+          {backward ? 'Нет заявок на обратном направлении' : 'Нет заявок на прямом направлении'}
+        </div>
+      )}
+    </section>
+  )
+}
+
 export default function ManagedTripDetail({ tripId, onBack }) {
   const { show } = useToast()
   const [data, setData] = useState(null)
@@ -168,6 +218,10 @@ export default function ManagedTripDetail({ tripId, onBack }) {
   const [editingOrder, setEditingOrder] = useState(null)
   const [viewingOrder, setViewingOrder] = useState(null)
   const [addDirection, setAddDirection] = useState(null) // 'forward' | 'backward' | null
+
+  const [dragFrom, setDragFrom] = useState(null)
+  const drag = useRef(null)
+  const movingOrders = useRef(new Set())
 
   const load = useCallback(() => {
     if (!tripId) { setLoading(false); return }
@@ -225,6 +279,53 @@ export default function ManagedTripDetail({ tripId, onBack }) {
     } catch (e) {
       show('Ошибка: ' + (e.message || e), { type: 'error' })
     }
+  }
+
+  const handleMoveOrder = async (order, direction = order.direction === 'backward' ? 'forward' : 'backward') => {
+    if (movingOrders.current.has(order.id)) return
+    movingOrders.current.add(order.id)
+    try {
+      const saved = await updateManagedOrder(order.id, { direction })
+      const moved = { ...order, ...saved, direction }
+      setData(prev => {
+        const other = direction === 'forward' ? 'backward' : 'forward'
+        return {
+          ...prev,
+          orders: prev.orders?.map(item => item.id === order.id ? moved : item),
+          [other]: (prev[other] || []).filter(item => item.id !== order.id),
+          [direction]: [...(prev[direction] || []).filter(item => item.id !== order.id), moved],
+        }
+      })
+      setViewingOrder(current => current?.id === order.id ? null : current)
+      show(direction === 'backward' ? 'Заявка перенесена в обратку' : 'Заявка перенесена в прямой рейс', { type: 'success' })
+    } finally {
+      movingOrders.current.delete(order.id)
+    }
+  }
+
+  const startOrderDrag = (event, id, direction) => {
+    if (movingOrders.current.has(id)) {
+      event.preventDefault()
+      return
+    }
+    event.dataTransfer.setData(orderDragType, String(id))
+    event.dataTransfer.effectAllowed = 'move'
+    drag.current = { id, direction }
+    setDragFrom(direction)
+  }
+
+  const endOrderDrag = () => {
+    drag.current = null
+    setDragFrom(null)
+  }
+
+  const dropOrder = (event, direction) => {
+    const source = drag.current
+    endOrderDrag()
+    if (!source || source.direction === direction || event.dataTransfer.getData(orderDragType) !== String(source.id)) return
+    const order = (source.direction === 'backward' ? backward : forward).find(item => item.id === source.id)
+    if (!order) return
+    handleMoveOrder(order, direction).catch(e => show('Не удалось перенести заявку. ' + (e.message || e), { type: 'error' }))
   }
 
   // Удаление заявки
@@ -415,65 +516,10 @@ export default function ManagedTripDetail({ tripId, onBack }) {
 
       {/* ── Нижний блок: Заявки кругорейса ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: 18 }}>
-        {/* Секция: Прямой рейс */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
-              Прямой рейс ({forward.length})
-            </div>
-            <button
-              onClick={() => setAddDirection('forward')}
-              className="btn-ghost"
-              style={{ padding: '6px 12px', fontSize: 12, borderRadius: 8, color: 'var(--fg-1366f0)' }}
-            >
-              + Заявка на прямой
-            </button>
-          </div>
-
-          {forward.length === 0 ? (
-            <div className="card" style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>
-              Нет заявок на прямом направлении
-            </div>
-          ) : (
-            forward.map(order => (
-              <OrderCard
-                key={order.id}
-                order={order}
-                onOpen={() => setViewingOrder(order)}
-              />
-            ))
-          )}
-        </div>
-
-        {/* Секция: Обратка */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
-              Обратка ({backward.length})
-            </div>
-            <button
-              onClick={() => setAddDirection('backward')}
-              className="btn-ghost"
-              style={{ padding: '6px 12px', fontSize: 12, borderRadius: 8, color: 'var(--fg-1366f0)' }}
-            >
-              + Заявка на обратку
-            </button>
-          </div>
-
-          {backward.length === 0 ? (
-            <div className="card" style={{ padding: 24, textAlign: 'center', color: 'var(--text-tertiary)', fontSize: 13 }}>
-              Нет заявок на обратном направлении
-            </div>
-          ) : (
-            backward.map(order => (
-              <OrderCard
-                key={order.id}
-                order={order}
-                onOpen={() => setViewingOrder(order)}
-              />
-            ))
-          )}
-        </div>
+        <OrderLane direction="forward" orders={forward} onAdd={setAddDirection} onOpen={setViewingOrder}
+          dragFrom={dragFrom} onStart={startOrderDrag} onEnd={endOrderDrag} onDrop={dropOrder} />
+        <OrderLane direction="backward" orders={backward} onAdd={setAddDirection} onOpen={setViewingOrder}
+          dragFrom={dragFrom} onStart={startOrderDrag} onEnd={endOrderDrag} onDrop={dropOrder} />
       </div>
 
       {/* Модалка настроек рейса */}
@@ -509,6 +555,7 @@ export default function ManagedTripDetail({ tripId, onBack }) {
             load()
           }}
           onEdit={() => { setEditingOrder(viewingOrder); setViewingOrder(null) }}
+          onMove={() => handleMoveOrder(viewingOrder)}
           onDelete={() => handleDeleteOrder(viewingOrder.id)} />
       )}
 

@@ -70,6 +70,8 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
   const fileInput = useRef(null)
   const textTimer = useRef(null)
   const processingFile = useRef(false)
+  const paymentTypeChosen = useRef(false)
+  const currencyChosen = useRef(false)
   const [sourceFile, setSourceFile] = useState(null)
   const [offlineReady, setOfflineReady] = useState(false)
 
@@ -91,7 +93,13 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
       setParseError('Не удалось найти поля заявки. Попробуйте более чёткий снимок или введите данные вручную.')
       return
     }
-    setForm(prev => ({ ...prev, ...found }))
+    setForm(prev => ({
+      ...prev,
+      ...found,
+      notes: prev.notes || found.notes || '',
+      payment_type: found.payment_type || (!editing && (found.rate != null || found.payment_terms) && !paymentTypeChosen.current ? '' : prev.payment_type),
+      rate_currency: found.rate_currency || (!editing && found.rate != null && !currencyChosen.current ? '' : prev.rate_currency),
+    }))
     setParseSuccessMsg(`Заполнено полей: ${filledCount}. Проверьте данные перед сохранением.`)
     const missing = [
       ['route_from', 'город погрузки'], ['route_to', 'город выгрузки'],
@@ -220,6 +228,10 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
   const save = async (e) => {
     e.preventDefault()
     if (!form.route_from.trim() || !form.route_to.trim() || saving || parsing) return
+    if (!form.payment_type || !form.rate_currency) {
+      show('Укажите валюту фрахта и условия по НДС.', { type: 'error' })
+      return
+    }
     setSaving(true)
     try {
       const payload = {
@@ -426,19 +438,21 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
           {/* Точные адреса */}
           <Grid2>
             <Field label="Точный адрес погрузки">
-              <input
+              <textarea
+                rows={form.address_from.includes('\n') ? 3 : 2}
                 value={form.address_from}
                 onChange={e => set('address_from', e.target.value)}
                 placeholder="ул. Промышленная, 15, склад 2"
-                style={iStyle}
+                style={{ ...iStyle, padding: '8px 12px', height: 'auto', resize: 'vertical' }}
               />
             </Field>
             <Field label="Точный адрес выгрузки">
-              <input
+              <textarea
+                rows={form.address_to.includes('\n') ? 3 : 2}
                 value={form.address_to}
                 onChange={e => set('address_to', e.target.value)}
                 placeholder="МКАД 14 км, терминал Б"
-                style={iStyle}
+                style={{ ...iStyle, padding: '8px 12px', height: 'auto', resize: 'vertical' }}
               />
             </Field>
           </Grid2>
@@ -487,7 +501,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
             <Field label="Вес, т">
               <input
                 type="number"
-                step="0.1"
+                step="any"
                 value={form.weight_tons}
                 onChange={e => set('weight_tons', e.target.value)}
                 placeholder="20.0"
@@ -497,7 +511,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
             <Field label="Объём, м³">
               <input
                 type="number"
-                step="0.5"
+                step="any"
                 value={form.volume_m3}
                 onChange={e => set('volume_m3', e.target.value)}
                 placeholder="82"
@@ -516,7 +530,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
                   min="0" step="0.01"
                   value={form.rate}
                   onChange={e => set('rate', e.target.value)}
-                  placeholder="145 000"
+                  placeholder="Введите сумму"
                   style={{ ...iStyle, fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 15 }}
                 />
               </Field>
@@ -528,15 +542,16 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
                     { key: 'cash', label: 'Нал / Без НДС' },
                   ]}
                   value={form.payment_type}
-                  onChange={v => set('payment_type', v)}
+                  onChange={v => { paymentTypeChosen.current = true; set('payment_type', v) }}
                   fontSize={11}
                 />
               </Field>
             </div>
 
             <Field label="Валюта фрахта">
-              <select aria-label="Валюта фрахта" value={form.rate_currency}
-                onChange={e => set('rate_currency', e.target.value)} style={iStyle}>
+              <select required aria-label="Валюта фрахта" value={form.rate_currency}
+                onChange={e => { currencyChosen.current = true; set('rate_currency', e.target.value) }} style={iStyle}>
+                {!form.rate_currency && <option value="">Выберите валюту</option>}
                 <option value="RUB">RUB · российские рубли</option>
                 <option value="BYN">BYN · белорусские рубли</option>
               </select>
@@ -555,7 +570,8 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
             <div style={{ marginTop: 10, fontSize: 11, color: form.payment_type === 'vat' ? 'var(--fg-1366f0)' : 'var(--text-tertiary)' }}>
               {form.payment_type === 'vat'
                 ? (form.rate_currency === 'BYN' ? '• Фрахт в BYN учитывается отдельно от плана топлива в RUB' : '• Заявка идёт в зачёт отбивки топлива по НДС')
-                : '• Заявка без НДС (не входит в лимит топлива)'}
+                : form.payment_type === 'cash' ? '• Заявка без НДС (не входит в лимит топлива)'
+                  : 'НДС не указан в заявке. Выберите условия по НДС.'}
             </div>
           </div>
 

@@ -3,6 +3,7 @@ import ocrCoreAsset from 'tesseract.js-core/tesseract-core-lstm.wasm.js?url'
 import russianAsset from '@tesseract.js-data/rus/4.0.0_best_int/rus.traineddata.gz?url'
 import pdfWorkerAsset from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { parseOrderText } from './parseOrderText'
+import { documentRows, rowText } from './orderDocumentLayout.js'
 
 const assetCache = 'crm-managed-recognition'
 let pdfResources
@@ -109,7 +110,13 @@ function readImage(image, onProgress, options) {
           }).then(resolve, reject)
         })
       }
-      return (await ocrWorker.recognize(image, options)).data.text
+      const { data } = await ocrWorker.recognize(image, options, { text: true, blocks: true })
+      const words = (data.blocks || []).flatMap(block =>
+        block.paragraphs.flatMap(paragraph => paragraph.lines.flatMap(line => line.words)))
+      const tokens = words.map(({ text, bbox }) => ({
+        text, x: bbox.x0, y: bbox.y1, width: bbox.x1 - bbox.x0,
+      }))
+      return { text: data.text, rows: documentRows(tokens, image.height * 0.0035) }
     } catch (error) {
       await releaseWorker()
       throw error
@@ -164,23 +171,18 @@ function clearTableLines(canvas) {
   context.putImageData(pixels, 0, 0)
 }
 
-function pdfTextRows(items) {
+function pdfContent(items) {
   const tokens = items.filter(item => item.str?.trim() && item.transform)
-    .map(item => ({ text: item.str.trim(), x: item.transform[4], y: item.transform[5] }))
-    .sort((a, b) => b.y - a.y)
-  const rows = []
-  for (const token of tokens) {
-    const row = rows.at(-1)
-    if (row && Math.abs(row.y - token.y) <= 2.5) row.tokens.push(token)
-    else rows.push({ y: token.y, tokens: [token] })
-  }
-  return rows.map(row => row.tokens.sort((a, b) => a.x - b.x).map(token => token.text).join(' ')).join('\n')
+    .map(item => ({ text: item.str.trim(), x: item.transform[4], y: -item.transform[5], width: item.width }))
+  const rows = documentRows(tokens, 2.5)
+  return { text: rows.map(rowText).join('\n'), rows }
 }
 
-async function needsPageOcr(page, pdf, text) {
+async function needsPageOcr(page, pdf, { text, rows }) {
   if (text.trim().length <= 40) return true
-  const fields = parseOrderText(text)
-  if (fields.route_from && fields.route_to && (fields.rate || fields.load_date || fields.unload_date)) return false
+  const fields = parseOrderText(text, rows)
+  if (fields.route_from && fields.route_to && fields.rate != null && fields.load_date && fields.unload_date
+    && fields.client_name && fields.cargo) return false
   const operators = await page.getOperatorList()
   return operators.fnArray.some((op, index) => {
     const args = operators.argsArray[index]
@@ -201,9 +203,9 @@ export async function recognizeOrderFile(file, onProgress) {
       const image = new Image()
       image.src = url
       await image.decode()
-      const text = await readImage(imageCanvas(image, 2600, 1.15), percent => onProgress?.(Math.round(percent / 2)))
-      const verificationText = await readImage(imageCanvas(image, 2200, 1.3), percent => onProgress?.(50 + Math.round(percent / 2)))
-      return { text, verificationText }
+      const scan = await readImage(imageCanvas(image, 2600, 1.15), percent => onProgress?.(Math.round(percent / 2)))
+      const verification = await readImage(imageCanvas(image, 2200, 1.3), percent => onProgress?.(50 + Math.round(percent / 2)))
+      return { ...scan, verificationText: verification.text, verificationRows: verification.rows }
     } finally {
       URL.revokeObjectURL(url)
     }
@@ -218,9 +220,9 @@ export async function recognizeOrderFile(file, onProgress) {
     for (let i = 1; i <= doc.numPages; i += 1) {
       const page = await doc.getPage(i)
       const content = await page.getTextContent()
-      const text = pdfTextRows(content.items)
-      if (!(await needsPageOcr(page, pdf, text))) {
-        pages.push(text)
+      const embedded = pdfContent(content.items)
+      if (!(await needsPageOcr(page, pdf, embedded))) {
+        pages.push(embedded)
         continue
       }
       const viewport = page.getViewport({ scale: 2.5 })
@@ -234,13 +236,14 @@ export async function recognizeOrderFile(file, onProgress) {
           percent => onProgress?.(Math.round(((i - 1) * 100 + percent) / doc.numPages)),
           { tessedit_pageseg_mode: 11 },
         )
-        pages.push([text, scanned].filter(Boolean).join('\n'))
+        // Preserve evidence from the text layer and use OCR for fields it did not cover.
+        pages.push(embedded, scanned)
       } catch (error) {
-        if (text.trim().length <= 40) throw error
-        pages.push(text)
+        if (embedded.text.trim().length <= 40) throw error
+        pages.push(embedded)
       }
     }
-    return { text: pages.join('\n\n') }
+    return { pages }
   } finally {
     await task.destroy()
   }

@@ -1,3 +1,5 @@
+import { documentFieldLines, readOrderLayout, spacedTextRows } from './orderDocumentLayout.js'
+
 const dateParts = '(\\d{1,2})[./](\\d{1,2})[./](\\d{4}|\\d{2})(?!\\d)'
 
 function toISODate(match) {
@@ -45,7 +47,10 @@ function stopDetails(text) {
     }
     if (!side) continue
     const suffix = side === 'from' ? 'load_date' : 'unload_date'
-    if (marker) details[suffix] ||= toISODate(line.match(new RegExp(dateParts)))
+    if (marker || /^дата(?:\s+(?:и время|погрузки|загрузки|выгрузки|разгрузки))?\s*[:|—–]/i.test(line)) {
+      details[suffix] ||= toISODate(line.match(new RegExp(dateParts)))
+    }
+    details[`address_${side}`] ||= firstGroup(line, /^адрес\s*[:|—–]\s*(.+)$/iu)
     if (address || /^контакт(?:ное лицо)?\s*[:|—–-]|^тел(?:ефон)?\.?\s*[:|]/i.test(line)) {
       const field = side === 'from' ? 'pickup_phone' : 'delivery_phone'
       details[field] ||= firstPhone(line)
@@ -101,9 +106,9 @@ function customerContact(text) {
     // When OCR joins the two columns, the next legal form starts the carrier's name.
     const normalized = name[0] + block.slice(name[0].length).split('\n', 1)[0]
       .split(/ +(?:[ОO0©]{3}|ОАО|ЗАО|ПАО|ИП) +/i)[0]
-    clientName = normalized.split(/ +(?:тел(?:ефон)?[.:]?|контакт(?:ное лицо)?)[ :]/i)[0].trim()
+    clientName = normalized.split(/[,;]? +(?:тел(?:ефон)?[.:]?|контакт(?:ное лицо)?|ответственный менеджер|менеджер)[ :]/i)[0].trim()
   }
-  const contactText = block.split(/юридический адрес/i, 1)[0]
+  const contactText = block.split(/юридический адрес|\n\s*(?:погрузка|загрузка|выгрузка|разгрузка|груз|водитель)(?=[\s:])/i, 1)[0]
   return { client_name: clientName || fallbackName, client_phone: clientName ? firstPhone(contactText) : client ? firstPhone(client) : undefined }
 }
 
@@ -138,20 +143,65 @@ function stopPhones(text) {
   return result
 }
 
-export function parseOrderText(value) {
+function cityFromAddress(address) {
+  return firstGroup(address || '', /(?:^|[\s,])(?:г\.\s*|город\s+)([А-ЯЁа-яё][А-ЯЁа-яё -]*)(?=[,;\d]|$)/iu)
+}
+
+function layoutFields(rows) {
+  const { from, to, cargo } = readOrderLayout(rows)
+  const fields = {}
+  for (const [stop, side, date, phone] of [
+    [from, 'from', 'load_date', 'pickup_phone'],
+    [to, 'to', 'unload_date', 'delivery_phone'],
+  ]) {
+    if (!stop) continue
+    if (stop.address) fields['address_' + side] = stop.address
+    const city = cityFromAddress(stop.address)
+    if (city) fields['route_' + side] = city
+    const day = toISODate(normalizeDates(stop.date || '').match(new RegExp(dateParts)))
+    if (day) fields[date] = day
+    if (stop.phone) fields[phone] = firstPhone(stop.phone)
+  }
+  const parseMeasure = (value) => number(firstGroup(value || '', /^(\d+(?:[.,]\d+)?)(?:\s*(?:т|тонн|кг|м[3³]|куб))?$/iu))
+  const weight = parseMeasure(cargo.weight_tons)
+  const volume = parseMeasure(cargo.volume_m3)
+  if (cargo.cargo) fields.cargo = cargo.cargo
+  if (weight !== undefined) fields.weight_tons = /кг/i.test(cargo.weightUnit || '') ? weight / 1000 : weight
+  if (volume !== undefined) fields.volume_m3 = volume
+  const notes = [
+    from?.time && `Время погрузки: ${from.time}`,
+    to?.time && `Время выгрузки: ${to.time}`,
+    /^\d+$/.test(cargo.places || '') && `Грузовых мест: ${cargo.places}`,
+    cargo.truck && `Тип транспорта: ${cargo.truck}`,
+    cargo.packaging && `Комплектация: ${cargo.packaging}`,
+  ].filter(Boolean)
+  if (notes.length) fields.notes = notes.join('\n')
+  return fields
+}
+
+export function parseOrderText(value, rows = spacedTextRows(value)) {
   const text = normalizeDates(value.normalize('NFKC').replace(/\r/g, '').replace(/[ \t]+/g, ' '))
+  const labeled = normalizeDates(documentFieldLines(rows).normalize('NFKC'))
+  const pricing = labeled + '\n' + text
   const stop = stopDetails(text)
-  const orderNumber = firstGroup(text, /(?:договор\s*[-–—]\s*заявка|заявка|поручение)(?:\s+на\s+разовую\s+перевозку)?\s*(?:[А-ЯЁ]{1,3} *[-–]? *)?(?:№|N[°ºoо0]?[.]?|#)\s*([\wа-яё/-]*\d[\wа-яё/-]*(?:\s+от\s+\d{1,2}[./]\d{1,2}[./]\d{2,4})?)/iu)
+  const route = endpoints(text)
+  const orderNumber = firstGroup(text, /(?:договор\s*[-–—]\s*заявка|заявка|поручение)(?:\s+на\s+(?:разовую\s+)?перевозку(?:\s+груза)?)?\s*(?:[А-ЯЁ]{1,3} *[-–]? *)?(?:№|N[°ºoо0]?[.]?|#)\s*([\wа-яё/-]*\d[\wа-яё/-]*(?:\s+от\s+\d{1,2}[./]\d{1,2}[./]\d{2,4})?)/iu)
   const bynRate = firstGroup(text, /(?:^|\n)\s*(?:(?:\d+\.\s*)?(?:ставка|фрахт|стоимость)(?:\s+перевозки)?[ :—–|\-]*\n?\s*|)(\d[\d ]*(?:[.,]\d+)?)\s*(?:BYN\b|Br\b|бел(?:орусских|орусских\s+рублей|\.)\s*руб(?:лей|ля)?\.?)/iu)
   const paymentLine = text.match(/(?:^|\n)[^\n]*?(?:стоимость|ставка|фрахт)[ :—–|\-]*\n? *([\d][\d ]*(?:[.,]\d+)?) *(?:руб\.?|RUB|₽)([^\n]*)/iu)
     || text.match(/(?:^|\n) *([\d][\d ]*(?:[.,]\d+)?) *(?:руб\.?|RUB|₽)([^\n]*)/iu)
-  const tableTerms = labeledValue(text, 'условия оплаты|оплата')
+  const tableTerms = labeledValue(pricing, 'условия (?:и форма )?оплаты|форма оплаты|оплата')
+  const namedRate = pricing.match(/(?:^|\n)\s*(?:\d+\.\s*)?(?:согласованная\s+)?(?:ставка(?:\s+(?:за\s+)?перевозк[уи])?|фрахт|стоимость\s+перевозки)\s*[:|—–-]\s*(\d[\d ]*(?:[.,]\d+)?)\s*([^\n]*)/iu)
+  const namedCurrency = namedRate && (
+    /\bBYN\b|\bBr\b|бел(?:орусск[а-яё]*\s*|\.\s*)руб/iu.test(namedRate[2]) ? 'BYN'
+      : /руб(?:лей|ля)?\.?|\bRUB\b|₽/iu.test(namedRate[2]) ? 'RUB' : undefined)
   const priceSection = firstGroup(text, /(?:^|\n)\s*(?:\d+\.\s*)?цена и условия оплаты\s*:?([\s\S]*?)(?=\n\s*\d+\.\s*[А-ЯЁ]|$)/iu)
   const priceLine = priceSection && priceSection.match(/(?:^|\n) *(\d[\d ]*(?:[.,]\d+)?)\s*(?:\([^\n)]*руб[^\n)]*\)|(?:руб(?:лей|ля)?\.?|RUB|₽))([^\n]*(?:\n[^\n]+)?)/iu)
   const chatRate = firstGroup(text, /(?:^|\n)\s*(?:ставка|фрахт|стоимость)(?:\s+перевозки)?\s*[:—–-]?\s*(\d[\d ]*(?:[.,]\d+)?)\s*(?:руб(?:лей|ля)?\.?|RUB|₽)/iu)
   const tableRate = firstGroup(text, /(?:^|\n)\s*\|?\s*ставка перевозки\s*[:|]?\s*([\d][\d ]*(?:[.,]\d+)?)\s*(?:\([^\n)]*\)\s*)?(?:руб(?:лей|ля)?\.?|RUB|₽)/iu)
   const terms = (tableTerms || priceLine?.[2] || paymentLine?.[2])?.split(/(?:[.]\s+)?почтовый адрес/i)[0].trim().replace(/\b7\s+6\/д(?=[\s.,])/g, '7 б/д')
-  const tax = terms && (/без\s+ндс|наличк|(?<!без)наличными/i.test(terms) ? 'cash' : /\bндс\b|(?:^|\s)ндс(?:\s|$)/i.test(terms) ? 'vat' : undefined)
+  const taxText = [terms, namedRate?.[2]].filter(Boolean).join(' ')
+  const tax = /без\s+ндс|ндс\s+не\s+(?:облагается|предусмотрен)|наличк|(?:^|\s)наличными/i.test(taxText) ? 'cash'
+    : /(?:^|[^а-яё])ндс(?:[^а-яё]|$)/i.test(taxText) ? 'vat' : undefined
   const cargoRow = text.match(/(?:^|\n)[^\n]*?вес груза[. :|]*([^\n/]+)\s*\/\s*([\d ]+(?:[.,]\d+)?)\s*кг\s*\/\s*(\d+(?:[.,]\d+)?)\s*(?:кб|куб|м[3³])/iu)
   const tableWeight = firstGroup(text, /вес *\(тонн\) *: *(\d+(?:[.,]\d+)?)/iu)
   const tableVolume = firstGroup(text, /об[ъь][её]м *\(м[3³]\) *: *(\d+(?:[.,]\d+)?)/iu)
@@ -162,32 +212,49 @@ export function parseOrderText(value) {
     || firstGroup(text, /(?:^|\n)([^\n]{3,100}?)\s*[:.]?\s+вес\s+брутто/iu)
 
 
+  const customer = customerContact(text)
+  const labeledCustomer = customerContact(labeled)
   return {
     client_order_number: orderNumber,
-    ...customerContact(text),
+    client_name: labeledCustomer.client_name || customer.client_name,
+    client_phone: customer.client_phone || labeledCustomer.client_phone,
     ...stopPhones(text),
-    ...endpoints(text),
+    route_from: route.route_from || cityFromAddress(stop.address_from),
+    route_to: route.route_to || cityFromAddress(stop.address_to),
     ...deliveryDates(text),
     ...Object.fromEntries(Object.entries(stop).filter(([, value]) => value !== undefined)),
     cargo: cargo || cargoRow?.[1]?.trim(),
     weight_tons: (weight || tableWeight) ? number(weight || tableWeight) : cargoRow ? number(cargoRow[2]) / 1000 : undefined,
     volume_m3: number(volume || tableVolume || cargoRow?.[3]),
-    rate: number(bynRate || tableRate || chatRate || priceLine?.[1] || paymentLine?.[1]),
-    rate_currency: bynRate ? 'BYN' : (tableRate || chatRate || priceLine || paymentLine) ? 'RUB' : undefined,
+    rate: number(namedRate?.[1] || bynRate || tableRate || chatRate || priceLine?.[1] || paymentLine?.[1]),
+    rate_currency: namedRate ? namedCurrency : bynRate ? 'BYN' : (tableRate || chatRate || priceLine || paymentLine) ? 'RUB' : undefined,
     payment_type: tax,
     payment_terms: terms || undefined,
+    ...layoutFields(rows),
   }
 }
 
 
-const numericLabels = { rate: 'ставку', weight_tons: 'вес', volume_m3: 'объём', client_phone: 'телефон заказчика',
+const numericLabels = { rate: 'ставку', rate_currency: 'валюту', weight_tons: 'вес', volume_m3: 'объём', client_phone: 'телефон заказчика',
   pickup_phone: 'телефон на погрузке', delivery_phone: 'телефон на выгрузке' }
 
-export function parseOrderScan({ text, verificationText }) {
-  const fields = parseOrderText(text)
+export function parseOrderScan({ text, rows, pages, verificationText, verificationRows }) {
+  // Parse each page with its own coordinate system, and keep fields from the first match.
+  const fields = pages ? pages.reduce((result, page) => {
+    const found = parseOrderText(page.text, page.rows)
+    if (result.rate === undefined && found.rate !== undefined) {
+      result.rate = found.rate
+      result.rate_currency = found.rate_currency
+    }
+    for (const [key, value] of Object.entries(found)) {
+      if (key === 'rate' || key === 'rate_currency') continue
+      if (value !== undefined && result[key] === undefined) result[key] = value
+    }
+    return result
+  }, {}) : parseOrderText(text, rows)
   const uncertain = []
   if (verificationText !== undefined) {
-    const verification = parseOrderText(verificationText)
+    const verification = parseOrderText(verificationText, verificationRows)
     for (const [field, label] of Object.entries(numericLabels)) {
       if (fields[field] === verification[field]) continue
       delete fields[field]

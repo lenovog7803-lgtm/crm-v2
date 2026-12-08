@@ -2459,6 +2459,26 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 .sidebar-mode-track[data-three-modes="true"] { min-width: 249px; overflow: clip; }
 .sidebar-mode-track .lg-segmented { touch-action: pan-x; }
 
+.managed-order-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  border-radius: 16px;
+}
+.managed-order-lane[data-drop-target] {
+  outline: 1px dashed var(--fg-1366f0);
+  outline-offset: 4px;
+}
+.managed-order-lane[data-drag-over] {
+  background: var(--workspace-selection);
+  outline-style: solid;
+}
+@media (hover: hover) and (pointer: fine) {
+  .managed-order-card[draggable="true"] { cursor: grab; }
+  .managed-order-card[draggable="true"]:active { cursor: grabbing; }
+}
+
 .managed-order-card {
   display: grid;
   grid-template-rows: 18px 22px 18px 18px;

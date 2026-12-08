@@ -62,7 +62,7 @@ function RouteStop({ label, date, address, phone }) {
       </div>
       {(address || phone) && (
         <div className="managed-order-stop-info">
-          {address && <span>{address}</span>}
+          {address && <span style={{ whiteSpace: 'pre-wrap' }}>{address}</span>}
           {phoneLink(phone)}
         </div>
       )}
@@ -70,7 +70,9 @@ function RouteStop({ label, date, address, phone }) {
   )
 }
 
-export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDelete, onAttachmentSaved, commissionRate, legacySettled }) {
+export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDelete, onMove, onAttachmentSaved, commissionRate, legacySettled }) {
+  const [moving, setMoving] = useState(false)
+  const [moveError, setMoveError] = useState('')
   const [downloading, setDownloading] = useState(false)
   const [fileError, setFileError] = useState('')
   const [attaching, setAttaching] = useState(false)
@@ -78,6 +80,17 @@ export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDele
   const [manualCopy, setManualCopy] = useState(false)
   const fileInput = useRef(null)
   const money = formatMoney(order.rate, orderCurrency(order))
+
+  async function move() {
+    setMoving(true)
+    setMoveError('')
+    try {
+      await onMove()
+    } catch (error) {
+      setMoveError(error.message || 'Не удалось перенести заявку.')
+      setMoving(false)
+    }
+  }
 
   async function attach(event) {
     const file = event.target.files?.[0]
@@ -180,14 +193,18 @@ export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDele
             ['Загрузка', order.is_my_load === false ? 'Владельца машины' : 'Моя'],
             ['Примечания', order.notes],
           ]} />
-          <button type="button" className="btn-ghost managed-order-delete" onClick={onDelete}>Удалить заявку</button>
+          <button type="button" className="btn-ghost managed-order-delete" disabled={moving} onClick={onDelete}>Удалить заявку</button>
         </details>
 
         {manualCopy && <textarea className="form-input" aria-label="Текст для водителя" readOnly
           value={driverText(order)} rows={6} onFocus={event => event.currentTarget.select()} />}
 
+        {moveError && <p role="alert">{moveError}</p>}
         <footer className="managed-order-modal-actions">
-          <button type="button" className="btn-ghost" onClick={onEdit}>Изменить</button>
+          <button type="button" className="btn-ghost" onClick={move} disabled={moving || attaching}>
+            {moving ? 'Переношу…' : order.direction === 'backward' ? 'Перенести в прямой рейс' : 'Перенести в обратку'}
+          </button>
+          <button type="button" className="btn-ghost" disabled={moving || attaching} onClick={onEdit}>Изменить</button>
           <button type="button" className="btn-primary" onClick={copyForDriver}>Скопировать для водителя</button>
           {copied && <span className="managed-order-copy-status" role="status">Скопировано</span>}
         </footer>
