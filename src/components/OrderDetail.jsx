@@ -556,12 +556,29 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
       if (!order.doc_url_client || !order.doc_url_act) throw new Error('Сначала создайте заявку-договор и акт в разделе «Документы».')
       const file = await clientPrintPdf(orderId, controller.signal)
       if (!preview.open || currentOrderId.current !== orderId) return
-      status.hidden = true
-      frame.style.display = 'block'
-      const ready = await printPages(frame.contentWindow, file)
-      await closed
-      if (!ready || currentOrderId.current !== orderId) return
-      if (!view.docs_to_client_sent && await iosConfirm('Заявка и акт отправлены клиенту? Отметить отправку сегодняшней датой?', {
+      const local = 'http://127.0.0.1:49673/print'
+      const available = navigator.platform.startsWith('Mac') && typeof AbortSignal.timeout === 'function' && await fetch(local, {
+        signal: AbortSignal.timeout(6000),
+      }).then(r => r.status === 204).catch(() => false)
+      if (!preview.open || currentOrderId.current !== orderId) return
+      if (available) {
+        status.textContent = 'Отправляю два комплекта на Samsung SCX-4220…'
+        const job = await fetch(local, {
+          method: 'POST', headers: { 'X-A2-Print':'client', 'Content-Type':'application/pdf' }, body: file,
+        }).catch(() => null)
+        if (!job) throw new Error('Проверьте очередь Samsung перед повторной печатью.')
+        if (job.status === 409) throw new Error('Этот комплект уже отправлен на печать.')
+        if (!job.ok) throw new Error('Samsung не принял задание. Проверьте очередь принтера.')
+        preview.close()
+        show('Два комплекта переданы на Samsung SCX-4220', { type:'success' })
+      } else {
+        status.hidden = true
+        frame.style.display = 'block'
+        const ready = await printPages(frame.contentWindow, file)
+        await closed
+        if (!ready || currentOrderId.current !== orderId) return
+      }
+      if (currentOrderId.current === orderId && !view.docs_to_client_sent && await iosConfirm('Заявка и акт отправлены клиенту? Отметить отправку сегодняшней датой?', {
         okLabel: 'Отправлено', cancelLabel: 'Пока нет', destructive: false,
       }) && currentOrderId.current === orderId) {
         const fresh = await getOrder(orderId)

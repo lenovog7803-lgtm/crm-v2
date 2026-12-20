@@ -461,6 +461,7 @@ export const voidManagedCommissionReceipt = (orderId, receiptId) =>
 
 export async function clientPrintPdf(id, signal) {
   const response = await fetch(BASE + '/orders/' + encodeURIComponent(id) + '/client-print', {
+    method: 'POST',
     signal,
     headers: { Authorization: token ? 'Bearer ' + token : '' },
   })
