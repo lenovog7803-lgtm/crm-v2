@@ -32,7 +32,7 @@ export async function printPages(win, file) {
     const pdf = await import('pdfjs-dist')
     if (win.closed) return false
     pdf.GlobalWorkerOptions.workerSrc ||= worker
-    const task = pdf.getDocument({data: await file.arrayBuffer(), isEvalSupported:false})
+    const task = pdf.getDocument({data: await file.arrayBuffer(), ownerDocument: doc, isEvalSupported: false})
     try {
       const packet = await task.promise
       for (let i=1; i<=packet.numPages; i++) {
