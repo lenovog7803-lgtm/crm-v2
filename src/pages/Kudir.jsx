@@ -1,6 +1,6 @@
 import CrmButton from '../components/CrmButton'
 import { useState, useEffect } from 'react'
-import { getMissingPP, getKudirEntries, updateKudirEntry, unlockKudirEntry, exportKudirUrl, updateOrder, resyncKudir, resyncKudirStatus, resyncKudirCancel } from '../api'
+import { getMissingPP, getKudirEntries, updateKudirEntry, unlockKudirEntry, downloadKudir, updateOrder, resyncKudir, resyncKudirStatus, resyncKudirCancel } from '../api'
 import { useToast } from '../components/Toast'
 import { SlidingTabs } from '../components/SlidingTabs'
 import { fmtMoney } from '../utils'
@@ -167,8 +167,19 @@ function BookTab() {
 
   useEffect(() => { load() }, [year, quarter])
 
-  const download = () => {
-    window.open(exportKudirUrl(year, quarter === 'all' ? null : Number(quarter)), '_blank')
+  const [downloading, setDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState('')
+  const download = async () => {
+    if (downloading) return
+    setDownloading(true)
+    setDownloadError('')
+    try {
+      await downloadKudir(year, quarter === 'all' ? null : Number(quarter))
+    } catch (error) {
+      setDownloadError(error.message)
+    } finally {
+      setDownloading(false)
+    }
   }
 
   // Прогоняет книгу заново по всем заявкам: снимает строки заявок с
@@ -271,11 +282,12 @@ function BookTab() {
           </CrmButton>
         )}
         <CrmButton
-          onClick={download} className="btn-primary"
+          type="button" disabled={downloading} onClick={download} className="btn-primary"
         >
-          Скачать
+          {downloading ? 'Готовлю Excel…' : 'Скачать'}
         </CrmButton>
       </div>
+      {downloadError && <p role="alert" style={{ color: 'var(--fg-e0473b)' }}>{downloadError}</p>}
 
       <div className="card" style={{ padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>

@@ -273,8 +273,31 @@ export const unlockKudirEntry = (id) => req(`/kudir/entries/${id}/unlock`, { met
 export const resyncKudir = () => req('/kudir/resync', { method: 'POST' });
 export const resyncKudirStatus = () => req('/kudir/resync/status');
 export const resyncKudirCancel = () => req('/kudir/resync/cancel', { method: 'POST' });
-export const exportKudirUrl = (year, quarter) =>
-  `${BASE}/kudir/export?year=${year}${quarter ? `&quarter=${quarter}` : ''}&token=${encodeURIComponent(token)}`;
+export async function downloadKudir(year, quarter) {
+  const params = new URLSearchParams({ year })
+  if (quarter) params.set('quarter', quarter)
+  const res = await fetch(BASE + '/kudir/export?' + params, {
+    headers: { Authorization: 'Bearer ' + token },
+    cache: 'no-store',
+  })
+  if (res.status === 401) {
+    onUnauthorized?.()
+    throw new Error('Войдите в CRM заново')
+  }
+  if (!res.ok) {
+    const error = await res.json().catch(() => null)
+    throw new Error(typeof error?.detail === 'string' ? error.detail : 'Ошибка выгрузки КУДиР (' + res.status + ')')
+  }
+  const file = await res.blob()
+  if (await file.slice(0, 2).text() !== 'PK') throw new Error('Сервер не вернул файл Excel')
+  const link = document.createElement('a')
+  link.download = 'Книга учёта — ' + year + (quarter ? ' кв.' + quarter : ' год') + '.xlsx'
+  link.href = URL.createObjectURL(file)
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+}
 
 // ── Свой автопарк (fleet) — параллельный раздел, свои коллекции fleet_* ──
 export const getFleetDashboard = (month) => req('/fleet/dashboard' + (month ? `?month=${month}` : ''));
