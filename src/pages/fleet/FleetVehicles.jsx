@@ -1,3 +1,4 @@
+import CrmButton from '../../components/CrmButton'
 import ModalScrim from '../../components/ModalScrim'
 import GlassDialog from '../../components/GlassDialog'
 import { useState, useEffect } from 'react'
@@ -94,10 +95,10 @@ function EntityModal({ title, sections, initial, onClose, onSave }) {
         ))}
 
         <div style={{ display: 'flex', gap: 10, marginTop: 22 }}>
-          <button data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-          <button onClick={submit} disabled={saving} className="btn-primary" style={{ flex: 2, opacity: saving ? 0.6 : 1, justifyContent: 'center' }}>
+          <CrmButton data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton onClick={submit} disabled={saving} className="btn-primary" style={{ flex: 2, opacity: saving ? 0.6 : 1, justifyContent: 'center' }}>
             <SwapText>{saving ? 'Сохраняю…' : initial ? 'Сохранить' : 'Добавить'}</SwapText>
-          </button>
+          </CrmButton>
         </div>
       </GlassDialog>
     </ModalScrim>
@@ -143,9 +144,9 @@ export default function FleetVehicles() {
           <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 22, color: 'var(--ink)' }}>Машины и водители</div>
           <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>Свой автопарк</div>
         </div>
-        <button onClick={() => setModal({ kind: tab === 'vehicles' ? 'vehicle' : 'driver' })} className="btn-primary">
+        <CrmButton onClick={() => setModal({ kind: tab === 'vehicles' ? 'vehicle' : 'driver' })} className="btn-primary">
           + {tab === 'vehicles' ? 'Машина' : 'Водитель'}
-        </button>
+        </CrmButton>
       </div>
 
       <div style={{ marginBottom: 16 }}>
@@ -169,7 +170,7 @@ export default function FleetVehicles() {
                 <div key={v.id} className="card" style={cardStyle} onClick={() => setModal({ kind: 'vehicle', item: v })} title="Нажмите, чтобы изменить">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                     <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>{v.model || v.brand || '—'}</div>
-                    <button onClick={e => removeVehicle(e, v.id)} className="btn-x" style={{ fontSize: 14 }}>✕</button>
+                    <CrmButton onClick={e => removeVehicle(e, v.id)} className="btn-x" style={{ fontSize: 14 }}>✕</CrmButton>
                   </div>
                   {(v.plate || v.plate_truck) && <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>{v.plate || v.plate_truck}</div>}
                   {v.capacity_tons ? <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 6 }}>{v.capacity_tons} т</div> : null}
@@ -188,7 +189,7 @@ export default function FleetVehicles() {
               <div key={d.id} className="card" style={cardStyle} onClick={() => setModal({ kind: 'driver', item: d })} title="Нажмите, чтобы изменить">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>{d.name}</div>
-                  <button onClick={e => removeDriver(e, d.id)} className="btn-x" style={{ fontSize: 14 }}>✕</button>
+                  <CrmButton onClick={e => removeDriver(e, d.id)} className="btn-x" style={{ fontSize: 14 }}>✕</CrmButton>
                 </div>
                 {(d.phone_ru || d.phone_by || d.phone) && (
                   <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>

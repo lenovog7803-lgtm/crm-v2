@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import ModalScrim from './ModalScrim'
 import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useDialogFocus } from './GlassDialog'
@@ -24,7 +25,8 @@ export function ModalOverlay({ onClose, children, panelClassName, panelStyle, bo
   const done = useRef(false)
   const [closing, setClosing] = useState(false)
 
-  const height = () => panelRef.current?.offsetHeight || 600
+  const panelHeight = useRef(600)
+  const height = () => panelHeight.current
   const setY = (v) => {
     y.current = v
     // только transform и opacity — их видеокарта двигает без перерисовки страницы
@@ -34,7 +36,10 @@ export function ModalOverlay({ onClose, children, panelClassName, panelStyle, bo
     if (scrimRef.current) scrimRef.current.style.opacity = (1 - progress).toFixed(3)
   }
   const mounted = useRef(true)
-  useEffect(() => () => { mounted.current = false }, [])
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   const finish = () => {
     if (done.current) return
     done.current = true
@@ -51,9 +56,14 @@ export function ModalOverlay({ onClose, children, panelClassName, panelStyle, bo
   // шторка выезжает снизу — тем же путём потом и уйдёт
   useLayoutEffect(() => {
     if (!isMobile || !panelRef.current) return
+    const panel = panelRef.current
+    const measure = () => { panelHeight.current = panel.offsetHeight || 600 }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(panel)
     setY(height())
     anim.current = spring({ from: height(), to: 0, damping: 1, response: 0.35, onUpdate: setY })
-    return () => anim.current?.()
+    return () => { observer.disconnect(); anim.current?.() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMobile])
 
@@ -201,7 +211,7 @@ export function ModalOverlay({ onClose, children, panelClassName, panelStyle, bo
               <div style={{ width: 38, height: 5, borderRadius: 99, background: 'rgba(var(--ink-rgb), 0.18)' }} />
             </div>
           )}
-          <div style={{ padding: 32, ...bodyStyle }}>
+          <div style={{ padding: isMobile ? '16px 18px calc(20px + env(safe-area-inset-bottom))' : 32, ...bodyStyle }}>
             {children}
           </div>
         </div>
@@ -217,7 +227,7 @@ export function ModalHeader({ title, onClose }) {
   // iOS 26: круглая стеклянная ✕ слева, заголовок по центру
   return (
     <div {...drag} style={{ display: 'grid', gridTemplateColumns: '34px 1fr 34px', alignItems: 'center', gap: 10, marginBottom: 22, ...(drag.style || {}) }}>
-      <button
+      <CrmButton
         onClick={() => (sheet ? sheet.requestClose() : onClose?.())}
         aria-label="Закрыть"
         className="ios-sheet-close"
@@ -225,7 +235,7 @@ export function ModalHeader({ title, onClose }) {
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
-      </button>
+      </CrmButton>
       <div id={sheet?.titleId} style={{ fontFamily: 'var(--font-sys)', fontWeight: 600, fontSize: 17, letterSpacing: '-0.02em', color: 'var(--ink)', textAlign: 'center',
         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</div>
       <span />

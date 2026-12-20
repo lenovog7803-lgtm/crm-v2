@@ -1,3 +1,4 @@
+import CrmButton from '../../components/CrmButton'
 import { useEffect, useMemo, useState } from 'react'
 import { getFleetGoals, saveFleetGoals, getFleetAnalytics, getFleetTrips } from '../../api'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -93,7 +94,7 @@ export default function FleetPlan() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 10 : 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <SlidingTabs options={yearTabs} value={year} onChange={setYear} />
-        <button className="btn-ghost" style={{ marginLeft: 'auto', borderRadius: 99 }} onClick={() => setEditing(true)}>Изменить цели</button>
+        <CrmButton className="btn-ghost" style={{ marginLeft: 'auto', borderRadius: 99 }} onClick={() => setEditing(true)}>Изменить цели</CrmButton>
       </div>
 
       <div className="grad-card grad-blue" style={{ padding: isMobile ? '18px 18px' : '26px 28px' }}>
@@ -227,7 +228,7 @@ function FleetGoalsEditor({ year, goals, onClose, onSaved }) {
   return (
     <ModalOverlay onClose={onClose} panelStyle={{ maxWidth: 560 }}>
       <ModalHeader title={`Цели автопарка на ${year}`} onClose={onClose} />
-      <button className="btn-ghost" style={{ borderRadius: 99, marginBottom: 14 }} onClick={fillFromFirst}>Весь год — как январь</button>
+      <CrmButton className="btn-ghost" style={{ borderRadius: 99, marginBottom: 14 }} onClick={fillFromFirst}>Весь год — как январь</CrmButton>
       <div style={{ overflowX: 'auto' }}>
         <table className="plan-edit">
           <thead><tr><th>Месяц</th>{fields.map(([f, l]) => <th key={f}>{l}</th>)}</tr></thead>
@@ -245,10 +246,10 @@ function FleetGoalsEditor({ year, goals, onClose, onSaved }) {
         </table>
       </div>
       <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
-        <button className="btn-ghost" style={{ flex: 1, justifyContent: 'center', borderRadius: 99 }} onClick={onClose}>Отмена</button>
-        <button className="btn-primary" style={{ flex: 1, justifyContent: 'center', borderRadius: 99 }} disabled={saving} onClick={save}>
+        <CrmButton className="btn-ghost" style={{ flex: 1, justifyContent: 'center', borderRadius: 99 }} onClick={onClose}>Отмена</CrmButton>
+        <CrmButton className="btn-primary" style={{ flex: 1, justifyContent: 'center', borderRadius: 99 }} disabled={saving} onClick={save}>
           {saving ? 'Сохраняю…' : 'Сохранить'}
-        </button>
+        </CrmButton>
       </div>
     </ModalOverlay>
   )

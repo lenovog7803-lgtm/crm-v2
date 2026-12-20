@@ -1,3 +1,6 @@
+import CrmButton from './CrmButton'
+import { GlassLayer } from '../pages/managed/liquid-glass/glass-layer'
+import '../pages/managed/managedGlass.css'
 import React, { useState, useEffect, useRef } from 'react'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useToast, useNotifications } from './Toast'
@@ -9,6 +12,8 @@ import { TopbarExpand } from './TopbarIsland'
 import { ActivityIndicator } from './Loader'
 import { useAuth } from '../AuthContext'
 import { useTheme } from '../theme'
+
+const controlOptics = { cursorLight: false, light: 0.3, rim: 0.2, fresnel: 0, reflection: 0.16, caustic: 0, shadow: 0.24 }
 
 const PAGE_META = {
   dashboard: { title: 'Дашборд', subtitle: 'Обзор бизнеса' },
@@ -61,7 +66,16 @@ const fmtQuarter = q => {
   return `${qn} квартал ${y}`
 }
 
-export default function Topbar({ compact = false, page, onSignOut, period = 'month', onPeriodChange, availableMonths = [], search = '', onSearchChange, overdueItems = [], onOpenOrder, onNav, onOpenPalette, meta: metaOverride }) {
+function SearchIcon() {
+  return (
+    <svg className="search-pill-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+  )
+}
+
+export default function Topbar({ compact = false, page, dashboardOrders, onSignOut, period = 'month', onPeriodChange, availableMonths = [], search = '', onSearchChange, overdueItems = [], onOpenOrder, onNav, onOpenPalette, meta: metaOverride }) {
   const { dismiss } = useToast()
   const notifications = useNotifications()
   // карточки (заявка, клиент, перевозчик) подставляют свой заголовок: номер, имя и т.п.
@@ -80,9 +94,20 @@ export default function Topbar({ compact = false, page, onSignOut, period = 'mon
   const [searchHover, setSearchHover] = useState(false)
   const [searchFocus, setSearchFocus] = useState(false)
   const searchInputRef = useRef(null)
-  const searchCloseTimer = useRef(null)
+  const searchTimer = useRef(null)
+  useEffect(() => () => clearTimeout(searchTimer.current), [])
+  const scheduleSearchHover = hovered => {
+    clearTimeout(searchTimer.current)
+    searchTimer.current = setTimeout(() => setSearchHover(hovered), hovered ? 450 : 220)
+  }
   const searchOpen = searchHover || searchFocus || !!search
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
+  const mobileOrigin = useRef(0)
+  const placeMobileSearch = React.useCallback(el => {
+    if (!el) return
+    const left = el.parentElement.getBoundingClientRect().left
+    el.style.setProperty('--from-x', (mobileOrigin.current - left - 19) + 'px')
+  }, [])
   const [bellPulse, setBellPulse] = useState(false)
   const bellRef = useRef(null)
   const seenIds = useRef(new Set())
@@ -146,22 +171,16 @@ export default function Topbar({ compact = false, page, onSignOut, period = 'mon
       {/* Mobile search expanded */}
       {isMobile && mobileSearchOpen ? (
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <input
-            autoFocus
-            value={search}
-            onChange={e => onSearchChange && onSearchChange(e.target.value)}
-            placeholder="Поиск..."
-            style={{
-              flex: 1, paddingLeft: 12, paddingRight: 12,
-              height: 38, borderRadius: 12,
-              border: '1px solid rgba(var(--ink-rgb), 0.12)',
-              background: 'rgba(var(--paper-rgb), 0.7)',
-              fontFamily: 'var(--font-sys)', fontSize: 14, color: 'var(--ink)', outline: 'none',
-            }}
-          />
-          <button onClick={() => { setMobileSearchOpen(false); onSearchChange && onSearchChange('') }} className="btn-bare" style={{ color: 'var(--text-3)', padding: 4, fontSize: 13, fontWeight: 600 }}>
+          <div className="search-pill mobile-search-field is-open" ref={placeMobileSearch}>
+            <SearchIcon />
+            <input autoFocus aria-label="Поиск по CRM" className="search-pill-input"
+              value={search} onChange={e => onSearchChange?.(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') { setMobileSearchOpen(false); onSearchChange?.('') } }}
+              placeholder="Поиск по CRM…" />
+          </div>
+          <CrmButton onClick={() => { setMobileSearchOpen(false); onSearchChange && onSearchChange('') }} className="btn-bare" style={{ color: 'var(--text-3)', padding: 4, fontSize: 13, fontWeight: 600 }}>
             Отмена
-          </button>
+          </CrmButton>
         </div>
       ) : (
         <>
@@ -177,11 +196,15 @@ export default function Topbar({ compact = false, page, onSignOut, period = 'mon
 
       {/* Mobile search icon */}
       {isMobile && (
-        <button onClick={() => setMobileSearchOpen(true)} className="btn-bare" style={{ color: 'var(--text-secondary)', padding: 6, display: 'flex' }}>
+        <CrmButton aria-label="Поиск" onClick={e => {
+          const rect = e.currentTarget.getBoundingClientRect()
+          mobileOrigin.current = rect.left + rect.width / 2
+          setMobileSearchOpen(true)
+        }} className="btn-bare" style={{ color: 'var(--text-secondary)', padding: 6, display: 'flex' }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
-        </button>
+        </CrmButton>
       )}
 
       {/* Период — на дашборде и в финансах (у каждой страницы свой выбор) */}
@@ -198,22 +221,24 @@ export default function Topbar({ compact = false, page, onSignOut, period = 'mon
 
       {/* Search — desktop: в покое только лупа; наведение, Tab или клик — строка плавно выезжает влево */}
       <div
-        className={`topbar-search search-pill liquid-glass${searchOpen ? ' is-open' : ''}`}
-        onPointerEnter={mouseOnly(() => { clearTimeout(searchCloseTimer.current); setSearchHover(true) })}
-        onPointerLeave={mouseOnly(() => { searchCloseTimer.current = setTimeout(() => setSearchHover(false), 220) })}
+        className={`topbar-search search-pill crm-glass-search${searchOpen ? ' is-open' : ''}`}
+        onPointerEnter={mouseOnly(() => scheduleSearchHover(true))}
+        onPointerLeave={mouseOnly(() => scheduleSearchHover(false))}
         onClick={() => searchInputRef.current?.focus()}
       >
-        <svg className="search-pill-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="11" cy="11" r="8"/>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
+        <SearchIcon />
         <input
           ref={searchInputRef}
           value={search}
           onChange={e => onSearchChange && onSearchChange(e.target.value)}
           onFocus={() => setSearchFocus(true)}
           onBlur={() => setSearchFocus(false)}
-          onKeyDown={e => { if (e.key === 'Escape') { onSearchChange && onSearchChange(''); e.currentTarget.blur() } }}
+          onKeyDown={e => { if (e.key === 'Escape') {
+              clearTimeout(searchTimer.current)
+              setSearchHover(false)
+              onSearchChange?.('')
+              e.currentTarget.blur()
+            } }}
           placeholder="Поиск по CRM…"
           aria-label="Поиск"
           className="search-pill-input"
@@ -232,9 +257,10 @@ export default function Topbar({ compact = false, page, onSignOut, period = 'mon
       <div ref={bellRef} style={{ position: 'relative' }}>
         <button
           onClick={() => setBellOpen(v => !v)}
-          className="topbar-btn" title="Уведомления" aria-label="Уведомления"
+          data-glass-host="" className="topbar-btn crm-action-glass" title="Уведомления" aria-label="Уведомления"
           style={{ color: badgeCount > 0 ? 'var(--fg-c81923)' : undefined, animation: bellPulse ? 'bellPulse 0.6s ease' : 'none' }}
         >
+          <GlassLayer material="tinted" optics={controlOptics} pull={false} />
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
@@ -388,7 +414,8 @@ export default function Topbar({ compact = false, page, onSignOut, period = 'mon
 
       {/* «⋯» — редкие действия: корзина, тема, выход */}
       <div ref={moreRef} style={{ position: 'relative' }}>
-        <button className="topbar-btn" onClick={() => setMoreOpen(v => !v)} title="Ещё" aria-label="Ещё" aria-expanded={moreOpen}>
+        <button data-glass-host="" className="topbar-btn crm-action-glass" onClick={() => setMoreOpen(v => !v)} title="Ещё" aria-label="Ещё" aria-expanded={moreOpen}>
+          <GlassLayer material="tinted" optics={controlOptics} pull={false} />
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
         </button>
         {moreOpen && (
@@ -416,7 +443,7 @@ export default function Topbar({ compact = false, page, onSignOut, period = 'mon
       </>
       )}
     </div>
-    {canExpand && <TopbarExpand barRef={barRef} page={page} meta={meta} />}
+    {canExpand && <TopbarExpand barRef={barRef} page={page} meta={meta} dashboardOrders={dashboardOrders} />}
     </>
   )
 }

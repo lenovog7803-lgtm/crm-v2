@@ -1,3 +1,7 @@
+import { GlassLayer } from '../pages/managed/liquid-glass/glass-layer'
+import DocumentAction from './DocumentAction'
+import CrmButton from './CrmButton'
+import '../pages/managed/managedGlass.css'
 import { useState, useEffect, useRef } from 'react'
 import { getOrder, updateOrder as apiUpdate, deleteOrder as apiDelete, restoreTrash, markPayment, addPayment, deletePayment, restorePayment, syncOrderDocUrls, generateClientDoc, generateCarrierDoc, generateAct, getClient, getClients, getCarrier, getCarriers, getOrderHistory, getGoogleAuthUrl } from '../api'
 import { fmtMoney, fmtDate, hasUnreconciledPayment } from '../utils'
@@ -14,6 +18,8 @@ import { iosConfirm } from './IOSAlert'
 import CardGradient from './CardGradient'
 import { SlidingTabs } from './SlidingTabs'
 import { patchOrderInCache } from '../store/ordersStore'
+
+const docOptics = { cursorLight: false, shadow: 0.08, light: 0.16, rim: 0, fresnel: 0, reflection: 0.05, caustic: 0 }
 
 function OrderActions({ duplicating, onDuplicate, onDelete }) {
   const [open, setOpen] = useState(false)
@@ -42,10 +48,10 @@ function OrderActions({ duplicating, onDuplicate, onDelete }) {
     }} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
     }}>
-      <button ref={trigger} type="button" className="btn-ghost" aria-label="Ещё действия с заявкой" aria-expanded={open}
+      <CrmButton ref={trigger} type="button" className="btn-ghost" aria-label="Ещё действия с заявкой" aria-expanded={open}
         onClick={() => setOpen(value => !value)}>
         <span aria-hidden="true">···</span>
-      </button>
+      </CrmButton>
       {open && (
         <div className="topbar-menu t-dropdown-in" role="group" aria-label="Дополнительные действия">
           <button type="button" disabled={duplicating} onClick={() => run(onDuplicate)}>{duplicating ? 'Дублирование…' : 'Дублировать'}</button>
@@ -405,14 +411,14 @@ function PaymentButton({ type, order, onClick, onLongPress, onRestore }) {
             </div>
           )}
           {!isPaid && undo && (
-            <button
+            <CrmButton
               onClick={e => { e.stopPropagation(); onRestore?.() }}
               onMouseDown={e => e.stopPropagation()}
               onTouchStart={e => e.stopPropagation()}
               title="Вернуть оплату, снятую по ошибке — восстановит номер ПП, даты и отметку" className="btn-ghost" style={{ marginTop: 5, color: 'var(--fg-1366f0)' }}
             >
               ↩ Вернуть{undoPP ? ` ПП №${undoPP}` : ' оплату'}{undoDate ? ` от ${new Date(undoDate).toLocaleDateString('ru-RU')}` : ''}
-            </button>
+            </CrmButton>
           )}
         </div>
         <div style={{
@@ -427,7 +433,7 @@ function PaymentButton({ type, order, onClick, onLongPress, onRestore }) {
   )
 }
 
-export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenClient, onOpenCarrier, onOpenOrder, onDuplicate, onEdit, orderDraftRef, onToggleFullOrder, fullOrder }) {
+export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenClient, onOpenCarrier, onOpenOrder, onDuplicate, onEdit, orderDraftRef }) {
   const isMobile = useIsMobile()
   const { show, update } = useToast()
   const { celebrate } = useCelebration()
@@ -443,7 +449,6 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
   const [payLoading, setPayLoading] = useState(null)
   const [paymentModal, setPaymentModal] = useState(null) // 'client' | 'carrier' | null
   const [docsRefreshing, setDocsRefreshing] = useState(false)
-  const [docLoading, setDocLoading] = useState({})
   const [draft, setDraft] = useState({})
   const isDirty = Object.keys(draft).length > 0
   useEffect(() => {
@@ -514,7 +519,6 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
 
   const handleGenerate = async (type) => {
     console.log('[DOC] Generating type:', type, 'for order:', orderId)
-    setDocLoading(prev => ({ ...prev, [type]: true }))
     const docName = type === 'client' ? 'заявку-договор' : type === 'carrier' ? 'заявку перевозчику' : 'акт'
     const tid = show(`Формирую ${docName}…`, { type: 'loading' })
     // уведомление «в процессе» превращается в итог — без второго всплывающего окна
@@ -531,9 +535,10 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
         window.open(url, '_blank')
         const docLabel = type === 'client' ? 'Заявка-договор' : type === 'carrier' ? 'Заявка перевозчику' : 'Акт'
         done(`${docLabel}: документ сформирован`, { type: 'success' })
+        return
       } else {
         console.error('[DOC] No URL in result:', result)
-        done('Документ создан, но URL не получен', { type: 'error' })
+        throw new Error('Документ создан, но URL не получен')
       }
     } catch (e) {
       console.error('[DOC] Error:', e)
@@ -545,8 +550,8 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
           : 'Ошибка генерации: ' + msg,
         { type: 'error' }
       )
+      throw e
     }
-    setDocLoading(prev => ({ ...prev, [type]: false }))
   }
 
   if (loading) return <Loader padding={60} />
@@ -676,7 +681,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
     }
   }
   const handleDocClick = (step) => {
-    if (docLongPressFired.current) {
+    if (step.key === 'docs_from_carrier_received' && docLongPressFired.current) {
       docLongPressFired.current = false
       return
     }
@@ -850,27 +855,23 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div className="order-detail-toolbar" role="group" aria-label="Действия с заявкой">
-        <button type="button" className="btn-ghost order-detail-back" onClick={onBack}>
+        <CrmButton type="button" className="btn-icon order-detail-back" onClick={onBack} aria-label="Назад" title="Назад">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m15 18-6-6 6-6" />
+            <path d="M19 12H5m7 7-7-7 7-7" />
           </svg>
-          Назад
-        </button>
+        </CrmButton>
         <span className="order-detail-status" style={{ background: curStatus.bg, color: curStatus.color }}>{curStatus.label}</span>
         <div className="order-detail-actions">
           {saveErr && <span className="order-detail-error" role="status">Ошибка сохранения</span>}
           {savedOk && !isDirty && <span className="order-detail-status" role="status">Сохранено</span>}
           {isDirty || saving ? (
-            <button type="button" className="btn-primary" onClick={handleSave} disabled={saving}>
+            <CrmButton type="button" className="btn-primary" onClick={handleSave} disabled={saving}>
               {saving ? 'Сохраняю…' : 'Сохранить'}
-            </button>
+            </CrmButton>
           ) : onEdit && (
-            <button type="button" className="btn-ghost order-detail-edit" onClick={() => onEdit(order)}>Редактировать</button>
-          )}
-          {onToggleFullOrder && (
-            <button type="button" className="btn-ghost order-detail-layout-toggle" onClick={onToggleFullOrder}>
-              {fullOrder ? 'Показать список' : 'На весь экран'}
-            </button>
+            <CrmButton type="button" className="btn-ghost order-detail-edit" onClick={() => onEdit(order)}>
+              Редактировать
+            </CrmButton>
           )}
           <OrderActions duplicating={duplicating} onDuplicate={handleDuplicate} onDelete={handleDelete} />
         </div>
@@ -925,7 +926,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
           <div className="card order-status-card" style={{ padding: '20px 20px' }}>
             <SLabel>Статус заявки</SLabel>
             {/* тот же переключатель, что «Экспедиция / Автопарк» и фильтры: дорожка, выбранный — белая капсула, один синий цвет */}
-            <SlidingTabs options={STATUSES.map(st => ({ key: st.id, label: st.label }))} value={view.status} onChange={handleStatusChange} fill />
+            <SlidingTabs aria-label="Статус заявки" options={STATUSES.map(st => ({ key: st.id, label: st.label }))} value={view.status} onChange={handleStatusChange} fill />
           </div>
 
           {/* Payments */}
@@ -949,6 +950,15 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
                   <div
                     key={step.key}
                     className="no-callout"
+                    role="checkbox"
+                    aria-label={step.label}
+                    aria-checked={isDone}
+                    tabIndex={0}
+                    onKeyDown={event => {
+                      if (event.key !== ' ' && event.key !== 'Enter') return
+                      event.preventDefault()
+                      if (!event.repeat) handleDocToggle(step.key)
+                    }}
                     onClick={() => handleDocClick(step)}
                     onMouseDown={() => startDocPress(step)}
                     onMouseUp={cancelDocPress}
@@ -1036,7 +1046,7 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
           <div className="card order-documents-card" style={{ padding: '20px' }}>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: 14 }}>
               <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: 0, color: 'var(--text-tertiary)', flex: 1 }}>Документы</div>
-              <button
+              <CrmButton
                 onClick={reauthGoogle}
                 disabled={gAuthBusy}
                 title="Обновить токен Google (переавторизация) — если генерация документов выдаёт ошибку токена" className="btn-icon" style={{ width: 30, height: 30, background: 'rgba(var(--rgb-217-119-6), 0.1)', color: 'var(--fg-d97706)', marginRight: 6, opacity: gAuthBusy ? 0.6 : 1 }}
@@ -1046,8 +1056,8 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3" />
                 </svg>
-              </button>
-              <button
+              </CrmButton>
+              <CrmButton
                 onClick={refreshDocs}
                 title="Обновить ссылки на документы" className="btn-icon" style={{ width: 30, height: 30, background: 'rgba(var(--rgb-19-102-240), 0.08)', color: 'var(--fg-1366f0)' }}
                 disabled={docsRefreshing}
@@ -1062,57 +1072,43 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
                   <polyline points="1 20 1 14 7 14" />
                   <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
                 </svg>}
-              </button>
+              </CrmButton>
             </div>
-            <div className="order-document-links" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="order-document-links">
               {[
-                { type: 'client',  label: `Заявка-договор ${order.order_number || ''}`, color: 'var(--fg-1366f0)', bg: 'rgba(var(--rgb-19-102-240), 0.1)', url: order.doc_url_client },
-                { type: 'act',     label: 'Акт выполненных работ',  color: 'var(--fg-1e9e5a)', bg: 'rgba(var(--rgb-30-158-90), 0.1)',  url: order.doc_url_act },
-                { type: 'carrier', label: 'Заявка перевозчику',     color: 'var(--fg-d97706)', bg: 'rgba(var(--rgb-217-119-6), 0.1)', url: order.doc_url_carrier },
+                { type: 'client',  label: `Заявка-договор ${order.order_number || ''}`, url: order.doc_url_client },
+                { type: 'act',     label: 'Акт выполненных работ',  url: order.doc_url_act },
+                { type: 'carrier', label: 'Заявка перевозчику',     url: order.doc_url_carrier },
               ].map(doc => (
                 <div key={doc.type} className="order-document-row" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <a href={doc.url || '#'} target={doc.url ? '_blank' : undefined} rel="noopener noreferrer"
+                  <a data-glass-host="" aria-disabled={!doc.url} href={doc.url || undefined} target={doc.url ? '_blank' : undefined} rel="noopener noreferrer"
                     style={{
-                      flex: 1, display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none',
-                      padding: '10px 12px', borderRadius: 12, background: doc.bg,
+                      flex: 1, display: 'flex', alignItems: 'center', gap: 7, textDecoration: 'none',
+                      padding: '5px 10px', minHeight: 32, borderRadius: 24,
                       cursor: doc.url ? 'pointer' : 'default', opacity: doc.url ? 1 : 0.5,
                     }}
                   >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={doc.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <GlassLayer material="tinted" optics={docOptics} swell={false} />
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                       <polyline points="14 2 14 8 20 8" />
                     </svg>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: doc.color, flex: 1 }}>{doc.label}</span>
+                    <span style={{ fontSize: 12.5, fontWeight: 550, color: 'var(--ink)', flex: 1 }}>{doc.label}</span>
                     {doc.url && (
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={doc.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                         <polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />
                       </svg>
                     )}
                   </a>
-                  <button
-                    className="order-document-generate"
-                    onClick={() => handleGenerate(doc.type)}
-                    disabled={!!docLoading[doc.type]}
+                  <DocumentAction
+                    key={`${order.id}:${doc.type}`}
+                    onAction={() => handleGenerate(doc.type)}
                     aria-label={`${doc.url ? 'Пересоздать' : 'Создать'}: ${doc.label}`}
                     title={doc.url ? 'Пересоздать' : 'Создать документ'}
-                    style={{
-                      flexShrink: 0, height: 38, padding: '0 12px', borderRadius: 12, border: 'none',
-                      cursor: docLoading[doc.type] ? 'wait' : 'pointer',
-                      background: doc.bg, color: doc.color,
-                      fontFamily: 'var(--font-sys)', fontSize: 13, fontWeight: 700,
-                      display: 'flex', alignItems: 'center', gap: 5,
-                    }}
                   >
-                    {docLoading[doc.type] ? (
-                      <ActivityIndicator compact />
-                    ) : (
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                      </svg>
-                    )}
-                    <span>{doc.url ? 'Пересоздать' : 'Создать'}</span>
-                  </button>
+                    {doc.url ? 'Пересоздать' : 'Создать'}
+                  </DocumentAction>
                 </div>
               ))}
             </div>

@@ -1,3 +1,4 @@
+import CrmButton from '../CrmButton'
 import { useState, useEffect } from 'react'
 import {
   getProposalText,
@@ -95,9 +96,7 @@ export default function SendProposalModal({ lead, onClose, onSave }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0, 0, 0, 0.5)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
+        background: 'var(--dialog-scrim)',
         padding: 16,
         animation: 'fadeIn 0.15s ease-out',
       }}
@@ -107,7 +106,9 @@ export default function SendProposalModal({ lead, onClose, onSave }) {
         style={{
           width: '100%',
           maxWidth: 520,
-          background: 'var(--panel)',
+          background: 'var(--crm-glass-fill)',
+          backdropFilter: 'var(--crm-glass-filter)',
+          WebkitBackdropFilter: 'var(--crm-glass-filter)',
           borderRadius: 22,
           padding: 24,
           boxShadow: '0 24px 48px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(var(--ink-rgb), 0.12)',
@@ -266,14 +267,14 @@ export default function SendProposalModal({ lead, onClose, onSave }) {
             <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
               Текст предложения:
             </label>
-            <button
+            <CrmButton
               type="button"
               onClick={handleCopy}
               className="btn-ghost"
               style={{ fontSize: 11, padding: '3px 8px' }}
             >
               {copied ? 'Скопировано!' : 'Скопировать'}
-            </button>
+            </CrmButton>
           </div>
           <textarea
             value={proposalText}
@@ -308,15 +309,15 @@ export default function SendProposalModal({ lead, onClose, onSave }) {
 
         {/* Кнопки действий */}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 4 }}>
-          <button
+          <CrmButton
             type="button"
             onClick={onClose}
             className="btn-ghost"
             style={{ height: 42, padding: '0 18px', borderRadius: 12 }}
           >
             Отмена
-          </button>
-          <button
+          </CrmButton>
+          <CrmButton
             type="button"
             onClick={handleSend}
             disabled={sending}
@@ -328,7 +329,7 @@ export default function SendProposalModal({ lead, onClose, onSave }) {
               <polygon points="22 2 15 22 11 13 2 9 22 2" />
             </svg>
             <span>{channel === 'whatsapp' ? 'Открыть WhatsApp' : channel === 'telegram' ? 'Открыть Telegram' : 'Создать письмо'}</span>
-          </button>
+          </CrmButton>
         </div>
       </div>
     </div>

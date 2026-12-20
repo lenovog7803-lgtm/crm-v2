@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import { useState, useEffect } from 'react'
 import { ModalOverlay, ModalHeader } from './Modal'
 import { createPaymentIn, createPaymentOut, getClients, getCarriers } from '../api'
@@ -93,10 +94,10 @@ export default function PaymentModal({ defaultKind, onClose, onSuccess }) {
         </div>
         {error && <div style={{ fontSize: 12, color: 'var(--fg-c81923)', textAlign: 'center' }}>{error}</div>}
         <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-          <button type="button" className="btn-ghost" onClick={onClose} style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-          <button type="submit" className="btn-primary" disabled={loading} style={{ flex: 2, justifyContent: 'center' }}>
+          <CrmButton type="button" className="btn-ghost" onClick={onClose} style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton type="submit" className="btn-primary" disabled={loading} style={{ flex: 2, justifyContent: 'center' }}>
             {loading ? 'Сохранение...' : form.kind === 'income' ? 'Добавить поступление' : 'Добавить списание'}
-          </button>
+          </CrmButton>
         </div>
       </form>
     </ModalOverlay>

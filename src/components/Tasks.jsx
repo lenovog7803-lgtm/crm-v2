@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import { useState, useEffect, useRef } from 'react'
 import { getTasks, updateTask as apiUpdate, deleteTask as apiDelete } from '../api'
 import { ModalOverlay, ModalHeader } from './Modal'
@@ -110,12 +111,12 @@ export default function Tasks({ onAdd, refreshKey, search = '' }) {
             onChange={setFilter}
           />
         </div>
-        <button className="btn-primary" onClick={onAdd} style={{ flexShrink: 0, padding: isMobile ? '9px 10px' : '11px 18px' }}>
+        <CrmButton className="btn-primary" onClick={onAdd} style={{ flexShrink: 0, padding: isMobile ? '9px 10px' : '11px 18px' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
           </svg>
           {!isMobile && 'Новая задача'}
-        </button>
+        </CrmButton>
       </div>
 
       {loading && (
@@ -222,8 +223,8 @@ export default function Tasks({ onAdd, refreshKey, search = '' }) {
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
-              <button onClick={() => setEditTask(null)} className="btn-ghost" style={{ flex: 1, height: 46, justifyContent: 'center' }}>Отмена</button>
-              <button onClick={handleSave} disabled={saving} className="btn-primary" style={{ flex: 2, height: 46, justifyContent: 'center', opacity: saving ? 0.7 : 1 }}>{saving ? 'Сохранение...' : 'Сохранить'}</button>
+              <CrmButton onClick={() => setEditTask(null)} className="btn-ghost" style={{ flex: 1, height: 46, justifyContent: 'center' }}>Отмена</CrmButton>
+              <CrmButton onClick={handleSave} disabled={saving} className="btn-primary" style={{ flex: 2, height: 46, justifyContent: 'center', opacity: saving ? 0.7 : 1 }}>{saving ? 'Сохранение...' : 'Сохранить'}</CrmButton>
             </div>
           </div>
         </ModalOverlay>

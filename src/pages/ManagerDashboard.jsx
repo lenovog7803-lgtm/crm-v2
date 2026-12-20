@@ -1,3 +1,4 @@
+import CrmButton from '../components/CrmButton'
 import { useState, useEffect } from 'react'
 import { getMyDashboard } from '../api'
 import { CountUp } from '../components/CountUp'
@@ -39,7 +40,7 @@ export default function ManagerDashboard() {
   if (error) return (
     <div className="card" style={{ padding: 40, textAlign: 'center' }}>
       <div style={{ fontSize: 13, color: 'var(--fg-c81923)', marginBottom: 12 }}>Не удалось загрузить дашборд: {error}</div>
-      <button onClick={load} className="btn-primary" style={{ margin: '0 auto' }}>Попробовать снова</button>
+      <CrmButton onClick={load} className="btn-primary" style={{ margin: '0 auto' }}>Попробовать снова</CrmButton>
     </div>
   )
   if (!data) return <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-tertiary)' }}>Нет данных</div>

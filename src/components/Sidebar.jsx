@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import React, { useRef, useState, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../AuthContext'
@@ -341,7 +342,7 @@ export default function Sidebar({ page, expanded, onNav, onToggle, counts, onSig
     if (!drag) return {}
     if (key === drag.key) {
       return { transform: `translateY(${drag.dy}px) scale(${drag.dropping ? 1 : 1.04})`, zIndex: 5,
-        boxShadow: drag.dropping ? 'none' : '0 12px 28px -8px rgba(14,23,38,0.35)', background: 'rgba(var(--paper-rgb), 0.96)',
+        boxShadow: drag.dropping ? 'none' : '0 12px 28px -8px rgba(14,23,38,0.35)', background: 'var(--crm-glass-fill)', backdropFilter: 'var(--crm-glass-filter)', WebkitBackdropFilter: 'var(--crm-glass-filter)',
         transition: drag.dropping ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms' : 'box-shadow 160ms, background 160ms', cursor: 'grabbing' }
     }
     const { from, over, stride } = drag
@@ -435,20 +436,20 @@ export default function Sidebar({ page, expanded, onNav, onToggle, counts, onSig
           </div>
         )}
         {expanded && (
-          <button onClick={onToggle} aria-label={expanded ? "Свернуть боковое меню" : "Развернуть боковое меню"} className="btn-bare" style={{ color: 'var(--text-tertiary)', padding: 4, display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+          <CrmButton onClick={onToggle} aria-label={expanded ? "Свернуть боковое меню" : "Развернуть боковое меню"} className="btn-bare" style={{ color: 'var(--text-tertiary)', padding: 4, display: 'flex', alignItems: 'center', flexShrink: 0 }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6"/>
             </svg>
-          </button>
+          </CrmButton>
         )}
       </div>
 
       {!expanded && (
-        <button onClick={onToggle} aria-label={expanded ? "Свернуть боковое меню" : "Развернуть боковое меню"} className="btn-bare" style={{ color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '6px 0', marginBottom: 8 }}>
+        <CrmButton onClick={onToggle} aria-label={expanded ? "Свернуть боковое меню" : "Развернуть боковое меню"} className="btn-bare" style={{ color: 'var(--text-tertiary)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '6px 0', marginBottom: 8 }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="9 18 15 12 9 6"/>
           </svg>
-        </button>
+        </CrmButton>
       )}
 
       {/* Nav */}
@@ -521,8 +522,9 @@ export default function Sidebar({ page, expanded, onNav, onToggle, counts, onSig
             onWheel={e => {
               if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
             }}>
-            <div className="sidebar-mode-track" data-three-modes={isDirectorRole}>
+            <div className="sidebar-mode-track">
               <SlidingTabs
+                aria-label="Раздел CRM"
                 options={[
                   { key: 'forwarding', label: 'Экспедиция' },
                   { key: 'fleet', label: 'Автопарк' },
@@ -578,13 +580,13 @@ export default function Sidebar({ page, expanded, onNav, onToggle, counts, onSig
               <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{userName}</div>
               <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>{userRole}</div>
             </div>
-            <button onClick={onSignOut} title="Выйти" className="btn-bare" style={{ color: 'var(--text-tertiary)', padding: 4 }}>
+            <CrmButton onClick={onSignOut} title="Выйти" className="btn-bare" style={{ color: 'var(--text-tertiary)', padding: 4 }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                 <polyline points="16 17 21 12 16 7"/>
                 <line x1="21" y1="12" x2="9" y2="12"/>
               </svg>
-            </button>
+            </CrmButton>
           </>
         )}
       </div>

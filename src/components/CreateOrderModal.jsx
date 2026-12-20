@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import { useState, useEffect } from 'react'
 import { ModalOverlay, ModalHeader } from './Modal'
 import { createOrder, updateOrder, getClients, getCarriers, syncToSheets, getOrders } from '../api'
@@ -87,11 +88,9 @@ function ComboSelect({ value, onTextChange, onSelect, items, placeholder, labelF
         style={iStyle}
       />
       {show && matches.length > 0 && (
-        <div style={{
+        <div className="glass-pop" style={{
           position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 200,
-          background: 'rgba(var(--paper-rgb), 0.98)', backdropFilter: 'blur(20px)',
-          borderRadius: 12, border: '1px solid rgba(255,255,255,calc(0.85 * var(--rim-k)))',
-          boxShadow: '0 16px 40px rgba(20,30,55,0.15)', overflow: 'hidden', marginTop: 4,
+          overflow: 'hidden', marginTop: 4,
         }}>
           {matches.map(item => (
             <div
@@ -135,11 +134,9 @@ function CityInput({ value, onChange, placeholder }) {
         style={iStyle}
       />
       {show && suggestions.length > 0 && (
-        <div style={{
+        <div className="glass-pop" style={{
           position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 200,
-          background: 'rgba(var(--paper-rgb), 0.97)', backdropFilter: 'blur(20px)',
-          borderRadius: 12, border: '1px solid rgba(255,255,255,calc(0.85 * var(--rim-k)))',
-          boxShadow: '0 16px 40px rgba(20,30,55,0.15)', overflow: 'hidden', marginTop: 4,
+          overflow: 'hidden', marginTop: 4,
         }}>
           {suggestions.map(city => (
             <div
@@ -385,10 +382,10 @@ export default function CreateOrderModal({ onClose, onSuccess, initialData, edit
         {error && <div style={{ fontSize: 12, color: 'var(--fg-c81923)', textAlign: 'center' }}>{error}</div>}
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button type="button" className="btn-ghost" onClick={handleClose} style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-          <button type="submit" className="btn-primary" disabled={loading} style={{ flex: 2, justifyContent: 'center' }}>
+          <CrmButton type="button" className="btn-ghost" onClick={handleClose} style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton type="submit" className="btn-primary" disabled={loading} style={{ flex: 2, justifyContent: 'center' }}>
             {loading ? (isEdit ? 'Сохранение...' : 'Создание...') : (isEdit ? 'Сохранить изменения' : 'Создать заявку →')}
-          </button>
+          </CrmButton>
         </div>
       </form>
     </ModalOverlay>

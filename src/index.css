@@ -460,10 +460,10 @@ input[type="number"] {
 
 /* переход в карточку (заявка, клиент, перевозчик, рейс) — сдвиг вбок с размытием;
    обычное переключение разделов остаётся коротким растворением */
-@keyframes t-page-fwd { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+@keyframes t-page-fwd { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 @keyframes t-page-back { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
-.scroll-area.page-forward { animation: t-page-fwd 160ms cubic-bezier(0.22, 1, 0.36, 1); }
-.scroll-area.page-back { animation: t-page-back 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+.scroll-area.page-forward { animation: t-page-fwd 270ms cubic-bezier(0.22, 1, 0.36, 1); }
+.scroll-area.page-back { animation: t-page-back 240ms cubic-bezier(0.22, 1, 0.36, 1); }
 
 @media (prefers-reduced-motion: reduce) {
   .t-badge-pop, .t-shaking, .t-dropdown-in { animation: none !important; }
@@ -473,34 +473,36 @@ input[type="number"] {
 
 /* ===== Анимированный поиск в шапке: лупа → строка ===== */
 .search-pill {
+  --pour: cubic-bezier(.36, 0, .28, 1);
   position: relative; display: flex; align-items: center; flex-shrink: 0;
-  width: 38px; height: 38px; border-radius: 12px; cursor: text; overflow: hidden;
-  background: rgba(var(--paper-rgb), 0.7);
-  border: 1px solid rgba(var(--ink-rgb), 0.10);
-  box-shadow: 0 1px 2px rgba(14,23,38,0.06), inset 0 1px 0 rgba(255,255,255,calc(0.7 * var(--rim-k)));
-  backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%);
-  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, box-shadow 200ms ease, background 200ms ease;
+  width: 38px; height: 38px; border-radius: 999px; cursor: text; overflow: clip;
+  background: color-mix(in srgb, var(--crm-control-fill) 75%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), .065), 0 3px 10px rgba(0,0,0,.05);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  transform-origin: right center;
+  transition: width 440ms var(--pour), background-color 400ms ease;
 }
-.search-pill.is-open { width: 300px; background: rgba(var(--paper-rgb), 0.92); }
-.search-pill:focus-within {
-  border-color: rgba(var(--rgb-19-102-240), 0.45);
-  box-shadow: 0 0 0 4px rgba(var(--rgb-19-102-240), 0.12), 0 6px 18px -8px rgba(var(--rgb-19-102-240), 0.35);
+.search-pill.is-open {
+  width: min(300px, 34vw);
+  background: color-mix(in srgb, var(--crm-search-fill) 88%, transparent);
+  transition-duration: 820ms, 620ms;
 }
+.search-pill:has(input:focus-visible) { outline: 1px solid rgba(var(--rgb-19-102-240), .35); }
 .search-pill-icon {
-  position: absolute; left: 10px; top: 50%; color: var(--text-secondary); pointer-events: none;
-  transform: translateY(-50%) rotate(0deg) scale(1);
-  transition: color 200ms ease, transform 420ms cubic-bezier(0.34, 1.45, 0.64, 1);
+  position: absolute; left: 11px; top: 11px; color: var(--text-secondary);
+  pointer-events: none; transition: color 360ms ease;
 }
-.search-pill:hover .search-pill-icon { color: var(--fg-1366f0); }
-.search-pill.is-open .search-pill-icon { color: var(--fg-1366f0); transform: translateY(-50%) rotate(-12deg) scale(0.92); }
-.search-pill.is-open:focus-within .search-pill-icon { transform: translateY(-50%) rotate(0deg) scale(0.92); }
+.search-pill:hover .search-pill-icon, .search-pill.is-open .search-pill-icon { color: var(--fg-1366f0); }
 .search-pill-input {
-  width: 100%; height: 100%; border: none; outline: none; background: transparent;
-  padding: 0 46px 0 34px; font-family: var(--font-sys); font-size: 14px; color: var(--ink);
-  opacity: 0; filter: blur(3px); transform: translateX(8px);
-  transition: opacity 220ms ease 0ms, filter 220ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  width: 100%; min-width: 0; height: 100%; border: none; outline: none; background: transparent;
+  padding: 0 46px 0 36px; font-family: var(--font-sys); font-size: 14px; color: var(--ink);
+  opacity: 0; transform: translateX(14px); pointer-events: none;
+  transition: opacity 140ms ease, transform 250ms ease;
 }
-.search-pill.is-open .search-pill-input { opacity: 1; filter: blur(0); transform: none; transition-delay: 90ms; }
+.search-pill.is-open .search-pill-input {
+  opacity: 1; transform: none; pointer-events: auto;
+  transition: opacity 350ms ease 230ms, transform 470ms var(--pour) 200ms;
+}
 .search-pill-input::placeholder { color: var(--text-tertiary); }
 .search-pill-kbd {
   position: absolute; right: 6px; top: 50%; height: 24px; padding: 0 7px; border-radius: 7px;
@@ -509,7 +511,7 @@ input[type="number"] {
   opacity: 0; transform: translateY(-50%) scale(0.8); pointer-events: none;
   transition: opacity 200ms ease, transform 300ms cubic-bezier(0.34, 1.45, 0.64, 1);
 }
-.search-pill.is-open .search-pill-kbd { opacity: 1; transform: translateY(-50%) scale(1); pointer-events: auto; transition-delay: 140ms; }
+.search-pill.is-open .search-pill-kbd { opacity: 1; transform: translateY(-50%) scale(1); pointer-events: auto; transition-delay: 440ms; }
 @media (prefers-reduced-motion: reduce) {
   .search-pill, .search-pill-icon, .search-pill-input, .search-pill-kbd { transition: none !important; }
 }
@@ -722,11 +724,11 @@ input[type="number"] {
 @media (prefers-reduced-motion: reduce) { .ios-check { transition: none; } }
 
 
-/* ===== iOS 26: поля ввода по всей CRM — белые с тонкой рамкой, при фокусе синий ободок ===== */
+/* Fields share the surrounding glass without an extra blur layer. */
 .app-root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.search-pill-input):not([data-plain]),
 .app-root textarea:not([data-plain]),
 .app-root .apple-select:not(.status-pill) {
-  background: var(--surface) !important;
+  background: var(--dialog-field-fill) !important;
   border: 1px solid rgba(var(--ink-rgb), 0.11) !important;
   border-radius: 11px !important;
   box-shadow: 0 1px 2px rgba(14,23,38,0.04) !important;
@@ -737,7 +739,7 @@ input[type="number"] {
 .app-root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.search-pill-input):not([data-plain]):focus,
 .app-root textarea:not([data-plain]):focus,
 .app-root .apple-select:not(.status-pill):focus-visible, .app-root .apple-select:not(.status-pill).is-open {
-  background: var(--surface) !important;
+  background: var(--dialog-field-fill) !important;
   border-color: rgba(var(--rgb-19-102-240), 0.45) !important;
   box-shadow: 0 0 0 3.5px rgba(var(--rgb-19-102-240), 0.16) !important;
   outline: none;
@@ -971,7 +973,30 @@ input[type="number"] {
   outline-offset: 3px;
 }
 
-.login-password { position: relative; }
+.login-control {
+  position: relative;
+  border-radius: 24px;
+  background: rgba(var(--ink-rgb), .065);
+  box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), .08);
+}
+.login-control input {
+  display: block;
+  padding-inline: 18px;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+}
+.login-control .login-password-toggle {
+  border-radius: 50%;
+  background: rgba(var(--ink-rgb), .05);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-card { animation: login-arrive 460ms cubic-bezier(.22,.75,.3,1); }
+  @keyframes login-arrive {
+    from { opacity: 0; transform: translateY(10px) scale(.97); }
+    to { opacity: 1; transform: none; }
+  }
+}
 .login-password input { padding-inline-end: 50px; }
 .login-password-toggle {
   position: absolute;
@@ -993,8 +1018,8 @@ input[type="number"] {
   gap: 10px;
   min-height: 46px;
   margin-top: 3px;
-  border-radius: 13px;
-  background: #2864c0;
+  border-radius: 24px;
+  background: #1966db;
   color: white;
   box-shadow: none;
 }
@@ -1285,13 +1310,12 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 .topbar-menu button.is-danger, .topbar-menu button.is-danger svg { color: var(--fg-c81923); }
 .topbar-menu-sep { height: 1px; margin: 4px 8px; background: rgba(var(--ink-rgb), 0.08); }
 /* поиск в покое — такой же круг, как остальные кнопки; раскрытый — капсула */
-.topbar-search.search-pill { border-radius: 99px; border-color: transparent; box-shadow: 0 0 0 1px rgba(var(--ink-rgb), 0.06), 0 1px 2px rgba(20,30,55,0.06); }
 /* период — того же вида, что круглые кнопки рядом: стекло, тень, края капсулой */
 .app-root .apple-select.topbar-period { height: 38px; min-height: 38px; padding: 0 12px 0 16px; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary);
-  background: rgba(var(--paper-rgb), 0.7) !important; border: none !important; border-radius: 99px !important;
+  background: var(--crm-glass-fill) !important; border: none !important; border-radius: 99px !important;
   box-shadow: 0 0 0 1px rgba(var(--ink-rgb), 0.06), 0 1px 2px rgba(20,30,55,0.06) !important; }
-@media (hover: hover) { .app-root .apple-select.topbar-period:hover { background: rgba(var(--paper-rgb), 0.95) !important; color: var(--ink); } }
-.app-root .apple-select.topbar-period.is-open { background: rgba(var(--paper-rgb), 0.95) !important; color: var(--ink); }
+@media (hover: hover) { .app-root .apple-select.topbar-period:hover { background: var(--workspace-selection) !important; color: var(--ink); } }
+.app-root .apple-select.topbar-period.is-open { background: var(--workspace-selection) !important; color: var(--ink); }
 
 /* ===== Выпадающие меню — то же стекло, что панели: полупрозрачно, светлая кромка, мягкая тень ===== */
 .topbar-menu, .apple-select-menu {
@@ -1382,7 +1406,7 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 }
 @media (hover: hover) { .app-root .apple-select.orders-pill:hover, .orders-pill-btn:hover { background: rgba(var(--ink-rgb), 0.05) !important; color: var(--ink); } }
 .app-root .apple-select.orders-pill.is-on, .orders-pill-btn.is-on, .app-root .apple-select.orders-pill.is-open {
-  color: var(--fg-1366f0); background: rgba(var(--paper-rgb), 0.95) !important; box-shadow: 0 1px 3px rgba(20,30,55,0.08) !important;
+  color: var(--fg-1366f0); background: var(--workspace-selection) !important; box-shadow: 0 1px 3px rgba(20,30,55,0.08) !important;
 }
 
 /* ===== Все выпадающие списки — жидкое стекло, как меню iOS 26 =====
@@ -1673,7 +1697,7 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 .finance-payment-note { display: block; margin-top: 3px; }
 .finance-metric-arrow { position: absolute; top: 17px; right: 16px; color: var(--text-secondary); }
 .finance-load-error { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 20px; }
-.finance-metric-action:focus-visible, .filter-check:focus-within, .filter-reset:focus-visible {
+.finance-metric-action:focus-visible, .filter-check:has(input:focus-visible), .filter-reset:focus-visible {
   outline: 2px solid var(--fg-1366f0);
   outline-offset: -2px;
 }
@@ -1708,22 +1732,20 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   --crm-glass-fill: rgba(var(--paper-rgb), 0.3);
   --crm-glass-filter: blur(16px) saturate(145%) brightness(1.04);
   --crm-glass-rim: inset 0 0 18px rgba(255,255,255,calc(0.35 * var(--rim-k)));
-  --dialog-tint: 250, 251, 255;
   --dialog-rim: rgba(255, 255, 255, 0.68);
   --dialog-scrim: rgba(28, 36, 53, 0.15);
   --dialog-radius: 26px;
-  --modal-backdrop-filter: var(--crm-glass-filter);
+  --dialog-field-fill: var(--crm-glass-fill);
 }
 :root[data-theme="dark"] {
-  --dialog-tint: 29, 31, 38;
   --dialog-rim: rgba(255, 255, 255, 0.19);
   --dialog-scrim: rgba(5, 8, 15, 0.34);
 }
 :is(.modal-overlay, .dash-modal-scrim, .ios-alert-scrim, .call-window-scrim, .spotlight-scrim) {
   overscroll-behavior: contain;
   background: var(--dialog-scrim) !important;
-  -webkit-backdrop-filter: var(--modal-backdrop-filter) !important;
-  backdrop-filter: var(--modal-backdrop-filter) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   animation: none !important;
 }
 #crm-app > :is(.modal-overlay, .dash-modal-scrim) { z-index: 1500 !important; }
@@ -1734,8 +1756,8 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   color: var(--ink);
   isolation: isolate;
   background: var(--crm-glass-fill) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  -webkit-backdrop-filter: var(--crm-glass-filter) !important;
+  backdrop-filter: var(--crm-glass-filter) !important;
   border: 0 !important;
   border-radius: var(--dialog-radius) !important;
   box-shadow: var(--crm-glass-rim), inset 0 0 0 1px rgba(132, 145, 174, 0.17),
@@ -1763,8 +1785,9 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 .glass-dialog :is(button.btn-icon, button.call-close, button.ios-sheet-close)[aria-label="Закрыть"]:hover {
   background: rgba(var(--ink-rgb), 0.15);
 }
-.glass-dialog .call-sheet {
-  background: rgba(var(--dialog-tint), 0.9) !important;
+.glass-dialog .card.call-sheet {
+  background: transparent !important;
+  box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -1787,9 +1810,9 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   background: transparent;
 }
 .debt-group > button.ios-row:hover, button.debt-order:hover { background: rgba(var(--ink-rgb), 0.06); }
-@keyframes dialogIn { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+@keyframes dialogIn { from { opacity: 0; translate: 0 10px; scale: .975; } to { opacity: 1; translate: 0 0; scale: 1; } }
 @keyframes dialogOut { to { opacity: 0; translate: 0 5px; } }
-.glass-dialog { animation: dialogIn 200ms var(--ease) both !important; }
+.glass-dialog { animation: dialogIn 270ms cubic-bezier(.2,.8,.25,1) both !important; }
 [data-closing="true"] > .glass-dialog { animation: dialogOut 150ms ease-in both !important; }
 @media (max-width: 768px) {
   .glass-dialog.modal-panel.ios-sheet { border-radius: var(--dialog-radius) var(--dialog-radius) 0 0 !important; animation: none !important; }
@@ -1803,7 +1826,6 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   :root {
     --crm-glass-fill: var(--surface);
     --crm-glass-filter: none;
-    --modal-backdrop-filter: none;
   }
 }
 
@@ -1919,7 +1941,7 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
 .carrier-toolbar .carrier-add { color: var(--fg-1366f0); }
 .carrier-filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .carrier-filter-fields label { display: grid; gap: 5px; font: 550 13px var(--font-sys); }
-.carrier-filter-fields select {
+.carrier-filter-fields .apple-select {
   width: 100%;
   min-width: 0;
   min-height: 40px;
@@ -1968,7 +1990,7 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   gap: 8px;
 }
 .order-detail-actions { margin-inline-start: auto; justify-content: flex-end; }
-.order-detail-toolbar .order-detail-back { background: transparent; box-shadow: none; padding-inline: 8px; }
+.order-detail-toolbar .order-detail-back { width: 38px; height: 38px; }
 .order-detail-toolbar .order-detail-edit { color: var(--fg-1366f0); }
 .order-detail-status { padding: 4px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; }
 .order-detail-error { color: var(--fg-c81923); font-size: 12px; }
@@ -2456,8 +2478,8 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   overscroll-behavior-inline: contain;
   padding-block: 4px;
 }
-.sidebar-mode-track[data-three-modes="true"] { min-width: 249px; overflow: clip; }
-.sidebar-mode-track .lg-segmented { touch-action: pan-x; }
+.sidebar-mode-track { min-width: max-content; }
+.sidebar-mode-track .crm-segmented { touch-action: pan-x !important; }
 
 .managed-order-lane {
   display: flex;
@@ -2799,8 +2821,7 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   container: order-detail / inline-size;
 }
 
-.orders-workspace.has-order > .orders-workspace-list,
-.app-root .orders-workspace .order-detail-layout-toggle {
+.orders-workspace.has-order > .orders-workspace-list {
   display: none;
 }
 
@@ -2812,92 +2833,6 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   font: 600 14px var(--font-mono);
   text-align: start;
   cursor: pointer;
-}
-
-@media (min-width: 1100px) {
-  .scroll-area:has(> .orders-workspace.is-split) {
-    overflow: hidden;
-  }
-
-  .orders-workspace.is-split {
-    display: grid;
-    grid-template-columns: minmax(270px, 30%) minmax(0, 1fr);
-    gap: 16px;
-    height: 100%;
-    min-height: 0;
-  }
-
-  .orders-workspace.is-split > .orders-workspace-list,
-  .orders-workspace.is-split > .orders-workspace-detail {
-    display: block;
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    padding: 2px 4px 12px 0;
-  }
-
-  .app-root .orders-workspace .order-detail-layout-toggle {
-    display: inline-flex;
-  }
-
-  .orders-workspace-search {
-    position: relative;
-    margin-bottom: 10px;
-    color: var(--text-tertiary);
-  }
-
-  .orders-workspace-search svg {
-    position: absolute;
-    top: 50%;
-    left: 12px;
-    transform: translateY(-50%);
-    pointer-events: none;
-  }
-
-  .app-root .orders-workspace-search input {
-    width: 100%;
-    min-height: 36px;
-    padding: 6px 12px 6px 36px;
-    border-radius: 12px;
-    font-size: 13px;
-  }
-
-  .orders-workspace.is-split .orders-create {
-    margin-inline-start: 0;
-  }
-
-  .orders-workspace.is-split .orders-table-head {
-    display: none !important;
-  }
-
-  .orders-workspace.is-split .orders-table-row {
-    padding: 12px 12px 12px 10px !important;
-  }
-
-  .orders-workspace.is-split .orders-table-row[aria-current="true"] {
-    border-left-color: var(--fg-1366f0) !important;
-    background: rgba(var(--rgb-19-102-240), 0.13) !important;
-  }
-
-  .orders-workspace.is-split .orders-table-fields {
-    min-width: 0;
-    grid-template-columns: minmax(0, 1fr) auto !important;
-    gap: 7px 8px;
-  }
-
-  .orders-workspace.is-split .orders-table-fields > :nth-child(2) {
-    grid-area: 1 / 1 / 2 / -1;
-    overflow-wrap: anywhere;
-  }
-
-  .orders-workspace.is-split .orders-table-fields > :first-child > :first-child {
-    flex-wrap: wrap;
-  }
-
-  .orders-workspace.is-split .orders-table-fields > :nth-child(4) {
-    grid-area: 2 / 2;
-    text-align: right;
-  }
 }
 
 @container order-detail (max-width: 650px) {
@@ -2932,7 +2867,7 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
     overflow: clip;
   }
 
-  .order-status-card .glass-tabs-fill :is(.lg-tab, .lg-tab-copy) {
+  .order-status-card .crm-segmented [role="radio"] {
     font-size: clamp(10px, 3.2cqi, 13px);
   }
 }
@@ -2993,8 +2928,8 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
     grid-row-start: 1;
   }
   .order-aligned .order-document-links {
-    flex: 1;
-    justify-content: center;
+    flex: none;
+    margin-block: auto;
   }
 }
 
@@ -3063,7 +2998,7 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   font: 700 10px/1.2 var(--font-sys);
 }
 @media (max-width: 768px) {
-  #crm-app > .modal-overlay:has(> .mobile-more-sheet) {
+  #crm-app > .modal-overlay:has(> .ios-sheet) {
     --sheet-scrim-fill: var(--dialog-scrim);
     background: transparent !important;
     -webkit-backdrop-filter: none !important;
@@ -3075,10 +3010,8 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
     margin: 0 auto !important;
     max-width: 520px !important;
     max-height: 90dvh;
-    background: var(--crm-glass-fill) !important;
-    -webkit-backdrop-filter: var(--crm-glass-filter) !important;
-    backdrop-filter: var(--crm-glass-filter) !important;
   }
+
 
   .topbar-actions-menu {
     min-width: 174px;
@@ -3087,4 +3020,386 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
     min-height: 44px;
     font-size: 14px;
   }
+}
+
+/* Shared CRM action surfaces. Repeated actions use a lightweight CSS glass
+   surface; the toolbar and document actions add the interactive WebGL layer. */
+:root {
+  --crm-control-fill: color-mix(in srgb, var(--surface) 92%, var(--ink));
+  --crm-control-hover: color-mix(in srgb, var(--surface) 86%, var(--ink));
+  --crm-control-thumb: #dce7f3;
+  --crm-control-accent: #356092;
+  --crm-search-fill: color-mix(in srgb, var(--surface) 82%, var(--bg));
+}
+:root[data-theme="dark"] {
+  --crm-control-thumb: #39475a;
+  --crm-control-accent: #3a526f;
+  --crm-search-fill: #111317;
+}
+#crm-app :is(.btn-ghost, .btn-icon, .btn-chip, .topbar-btn, .ios-sheet-close, .call-close, .call-icon-btn):not([data-glass-ready]),
+#crm-app .crm-actions-glass-group:not([data-glass-ready]),
+.ios-alert .ios-alert-btn:not(.ios-alert-btn--primary, .ios-alert-btn--danger) {
+  background: var(--crm-control-fill);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.app-root .crm-actions-glass-group { color: var(--ink); }
+.app-root .crm-actions-glass-group button { background: transparent; border: 0; color: inherit; }
+#crm-app :is(.btn-primary, .crm-document-action, .composer-send, .call-save.is-ready):not([data-glass-ready]),
+.ios-alert .ios-alert-btn--primary {
+  background: var(--crm-control-accent);
+  color: #fff;
+}
+.app-root .crm-document-action { color: #fff; border: 0; }
+.app-root .crm-document-action [data-glass-drop] { color: #fff; }
+.app-root .crm-action-glass { outline-offset: 3px; }
+.app-root .crm-glass-search .search-pill-kbd { background: transparent; }
+/* Plain and custom actions get a small lens on interaction. Row selectors,
+   navigation, and switches have their own feedback and retain their geometry. */
+@media (hover: hover) and (pointer: fine) {
+  #crm-app :is(.btn-ghost, .btn-icon, .btn-chip, .ios-sheet-close, .call-close, .call-icon-btn):not(:disabled, [aria-disabled="true"], [data-glass-ready]):hover {
+    background: var(--crm-control-hover);
+  }
+
+  #crm-app :is(.btn-bare, .btn-x):not(:disabled, [aria-disabled="true"]):hover {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(#crm-app, .ios-alert) :where(button, a.btn-primary, a.btn-ghost, [role="button"]):not(
+    [data-glass-host], [role="radio"], [role="switch"], [role="checkbox"], [role="tab"],
+    .sidebar-nav-btn, .lg-tab, .card, .ios-row, .ios-widget, .mail-row, .plan-disc-head,
+    .seg-track *, .mobile-nav *, .order-detail-more [role="menuitem"]
+  ) {
+    transition: scale 260ms cubic-bezier(.2, 1.55, .4, 1), background-color 140ms ease, color 140ms ease;
+  }
+
+  :is(#crm-app, .ios-alert) :where(button, a.btn-primary, a.btn-ghost, [role="button"]):not(
+    :disabled, [aria-disabled="true"], [data-glass-host], [role="radio"], [role="switch"], [role="checkbox"], [role="tab"],
+    .sidebar-nav-btn, .lg-tab, .card, .ios-row, .ios-widget, .mail-row, .plan-disc-head,
+    .seg-track *, .mobile-nav *, .order-detail-more [role="menuitem"]
+  ):active {
+    scale: 1.025 1.065;
+    transition-duration: 95ms, 140ms, 140ms;
+  }
+}
+:root .lg-segmented,
+:root .app-root .sidebar-mode-switch .lg-segmented {
+  --lg-segment-track: transparent;
+  --lg-segment-thumb: var(--crm-control-thumb);
+  --lg-segment-lens: var(--crm-control-thumb);
+  --lg-glass-dispersion: 0;
+  --lg-tab-dispersion: 0;
+  --lg-rim-shine: 0;
+  --lg-lens-shine: 0;
+  --lg-lens-drop: transparent;
+  background: transparent;
+}
+:root .lg-segmented .lg-tab-lens.lg-glass {
+  border: 0;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+:root .lg-segmented .lg-tab-lens::before,
+:root .lg-segmented .lg-tab-lens::after { content: none !important; }
+.app-root .seg-track { background: transparent; }
+.app-root .seg-thumb::before { content: none; }
+
+.app-root :is(.crm-kit-switch, .crm-kit-check) {
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+}
+.app-root :is(.crm-kit-switch, .crm-kit-check):not([data-crm-canvas-ready]) {
+  background: var(--crm-control-fill);
+}
+.app-root :is(.crm-kit-switch, .crm-kit-check)[aria-checked="true"]:not([data-crm-canvas-ready]) {
+  background: var(--crm-control-accent);
+}
+.app-root .crm-kit-switch:not([data-crm-canvas-ready])::after {
+  content: '';
+  position: absolute;
+  inset-block: 10%;
+  left: 5%;
+  width: 53%;
+  border-radius: 999px;
+  background: #f7f9ff;
+}
+.app-root .crm-kit-switch[aria-checked="true"]:not([data-crm-canvas-ready])::after { left: 42%; }
+
+:is(.app-root, .apple-select-menu) input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  inline-size: 17px;
+  block-size: 17px;
+  margin: 0;
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: 5px;
+  background: var(--crm-control-fill);
+  cursor: pointer;
+}
+:is(.app-root, .apple-select-menu) input[type="checkbox"]:checked { background: var(--crm-control-accent); border-color: transparent; }
+:is(.app-root, .apple-select-menu) input[type="checkbox"]:disabled { cursor: default; opacity: 0.45; }
+:is(.app-root, .apple-select-menu) :is(input[type="checkbox"]:checked, .crm-kit-check[aria-checked="true"]:not([data-crm-canvas-ready]))::after {
+  content: '';
+  position: absolute;
+  inset: 18%;
+  background: #fff;
+  clip-path: polygon(4% 48%, 20% 34%, 39% 57%, 81% 12%, 96% 28%, 38% 89%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.app-root, .apple-select-menu) input[type="checkbox"]:checked::after { animation: crm-glass-check-in 180ms ease-out both; }
+}
+@keyframes crm-glass-check-in {
+  from { opacity: 0; transform: scale(.65); }
+  to { opacity: 1; transform: scale(1); }
+}
+@container order-detail (max-width: 550px) {
+  .order-document-row { flex-wrap: wrap; }
+  .order-document-row > a { flex-basis: 100% !important; }
+}
+
+/* Shared Liquid Glass segments keep the track transparent and the labels fitted. */
+.app-root .crm-segmented {
+  gap: 2px;
+  padding: 2px;
+  background: transparent;
+}
+.app-root .glass-tabs-fill > .crm-segmented {
+  display: flex;
+  width: 100%;
+}
+.app-root .crm-segmented [role="radio"] {
+  min-height: 34px;
+  padding-inline: 10px;
+}
+.app-root .glass-tabs-fill > .crm-segmented [role="radio"] {
+  flex: 1 1 auto;
+  padding-inline: 5px;
+}
+.app-root .order-status-card .crm-segmented [role="radio"] {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+.app-root .sidebar-mode-track .crm-segmented [role="radio"] {
+  min-height: 34px;
+  font-size: 13px;
+}
+.app-root .order-paperwork-card [role="checkbox"]:focus-visible {
+  outline: 2px solid var(--fg-1366f0);
+  outline-offset: 2px;
+}
+#crm-app button.crm-button[data-glass-host]:active {
+  transform: none;
+}
+
+.search-pill.mobile-search-field { flex: 1; width: auto; min-width: 0; }
+.mobile-search-field .search-pill-input { padding-right: 12px; font-size: 16px; }
+@media (prefers-reduced-motion: no-preference) {
+  .topbar-search.is-open { animation: search-flow 820ms ease-in-out; }
+  .search-pill.is-open .search-pill-icon { animation: search-lens 820ms ease-in-out; }
+  @keyframes search-flow {
+    0%, 100% { transform: scaleY(1); }
+    14% { transform: scaleY(1.075); }
+    46% { transform: scaleY(.93); }
+    78% { transform: scaleY(1.025); }
+  }
+  @keyframes search-lens {
+    0%, 100% { transform: none; }
+    16% { transform: scale(1.1) rotate(-8deg); }
+    50% { transform: translateX(3px) rotate(-12deg); }
+  }
+  .mobile-search-field { animation: search-mobile-flow 820ms var(--pour) both; }
+  .mobile-search-field .search-pill-input { animation: search-text 370ms ease 260ms both; }
+  @keyframes search-mobile-flow {
+    from { transform: translateX(var(--from-x)); clip-path: inset(0 calc(100% - 38px) 0 0 round 19px); }
+    to { transform: none; clip-path: inset(0 round 19px); }
+  }
+  @keyframes search-text { from { opacity: 0; transform: translateX(12px); } }
+}
+
+/* Document links and their actions share a single glass material. */
+.order-document-links {
+  --document-fill: #edf4ff;
+  --document-ink: #255dad;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 8px;
+}
+:root[data-theme="dark"] .order-document-links {
+  --document-fill: #243248;
+  --document-ink: #b2d1ff;
+}
+#crm-app .order-document-row > :is(a, .crm-document-action):not([data-glass-ready]) {
+  background: var(--document-fill);
+}
+#crm-app .order-document-row > :is(a, .crm-document-action),
+#crm-app .order-document-row .crm-document-action [data-glass-drop] {
+  color: var(--document-ink);
+}
+.order-document-row > a { box-sizing: border-box; position: relative; align-self: stretch; }
+.order-document-row { min-width: 0; }
+.apple-select-menu .filter-check:has(input:checked) {
+  background: rgba(var(--rgb-19-102-240), .09);
+  color: var(--fg-1366f0);
+}
+.apple-select-menu .filter-check input:checked { background: var(--fg-1366f0); }
+.apple-select-menu .filter-check input:focus { outline: none; }
+.apple-select-menu .filter-reset { color: var(--fg-1366f0); font-weight: 600; }
+
+/* Common controls and mobile sheets */
+:where(.app-root, .login-screen, .apple-select-menu) :where(button, input, select, textarea) {
+  font-family: var(--font-sys);
+  -webkit-tap-highlight-color: transparent;
+}
+.glass-dialog :is(.btn-ghost, .btn-primary, .managed-glass-button) {
+  font-family: var(--font-sys);
+  letter-spacing: -.012em;
+  font-weight: 600;
+  justify-content: center;
+}
+:where(.glass-dialog, .login-screen) :where(input, textarea, select) { min-width: 0; }
+@media (max-width: 768px) {
+
+  .app-root :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"]),textarea,select) {
+    font-size: 16px !important;
+  }
+  .glass-dialog :is(.btn-ghost,.btn-primary,.managed-glass-button) { min-height: 44px; }
+  .glass-dialog :is(.ios-sheet-close,.btn-icon,.call-close)[aria-label="Закрыть"] { position: relative; }
+  .glass-dialog :is(.ios-sheet-close,.btn-icon,.call-close)[aria-label="Закрыть"]::after {
+    content: ''; position: absolute; inset: -5px;
+  }
+  .aurora-orb-a, .aurora-orb-b { animation: none; }
+  .glass-dialog.dash-modal { max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .apple-select-menu { max-width: calc(100vw - 24px); }
+  .apple-select-menu .apple-select-item { min-height: 42px; }
+  .apple-select-menu .filter-check input { inline-size: 20px; block-size: 20px; border-radius: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-root .scroll-area, .app-root .glass-dialog, .app-root .glass-dialog[data-dialog-leaving] {
+    animation: none !important;
+  }
+}
+
+
+/* Mobile filters share the CRM sheet's spring and swipe gestures. */
+#crm-app .glass-dialog.mobile-filter-sheet.ios-sheet {
+  width: calc(100% - 16px) !important;
+  margin-bottom: 8px !important;
+  border-radius: 30px !important;
+  box-shadow: var(--crm-glass-rim), 0 12px 40px rgba(8,15,30,.16) !important;
+  color: var(--ink);
+  font-family: var(--font-sys);
+}
+.mobile-filter-sheet button {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 46px;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.filter-sheet-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  font-size: 17px;
+  margin: 0 5px 10px;
+}
+.filter-sheet-head button { font-size: 15px; color: var(--fg-1366f0); }
+.filter-sheet-head > button { justify-self: end; font-weight: 600; }
+.filter-sheet-list {
+  display: grid;
+  gap: 3px;
+  background: transparent;
+}
+.filter-sheet-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  min-height: 50px;
+  padding: 12px 16px;
+  font-size: 16px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  transition: background-color .16s ease;
+}
+.filter-sheet-list button { border-radius: 20px; }
+.filter-sheet-list button.filter-break { margin-top: 6px; }
+.filter-sheet-list button[aria-checked="true"] {
+  color: var(--fg-1366f0);
+  background: rgba(32,128,255,.13);
+  box-shadow: var(--crm-glass-rim);
+  font-weight: 600;
+}
+.filter-sheet-list svg { flex: none; }
+.filter-sheet-list button:disabled { opacity: .5; }
+.filter-sheet-list button:active { background: rgba(32,128,255,.17); }
+.mobile-filter-sheet button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+@media (max-width: 768px) {
+  .app-root .orders-filters button.orders-pill-btn.orders-pill:is(.is-on,.is-open) {
+    background: rgba(32,128,255,.13) !important;
+    color: var(--fg-1366f0);
+  }
+}
+
+/* Shared choice fields, including nested forms. */
+.apple-select-menu .apple-select-item > span:last-child {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.apple-select-menu .apple-select-check { flex: none; }
+.mobile-choice.apple-select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  border-radius: 14px;
+  background: rgba(var(--ink-rgb), .055);
+  border: 0;
+  box-shadow: none;
+  font: 500 16px var(--font-sys);
+  -webkit-tap-highlight-color: transparent;
+}
+.mobile-choice.apple-select.is-open { color: var(--fg-1366f0); background: rgba(32,128,255,.12); }
+.mobile-choice.apple-select:focus-visible { outline: 2px solid var(--fg-1366f0); outline-offset: 2px; }
+.choice-validity {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0;
+  pointer-events: none;
+}
+.filter-sheet-head strong {
+  max-width: 46vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mobile-filter-sheet .choice-search {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 0 14px;
+  font: 16px var(--font-sys);
+  background: rgba(var(--ink-rgb), .07);
+  border: none;
+  border-radius: 16px;
+  color: var(--ink);
+}
+.choice-empty { text-align: center; color: var(--text-secondary); }
+.mobile-filter-sheet:has(.choice-search) .filter-sheet-list {
+  overflow-y: auto;
+  max-height: max(120px, calc(80dvh - 175px - env(safe-area-inset-bottom)));
+  overscroll-behavior: contain;
 }

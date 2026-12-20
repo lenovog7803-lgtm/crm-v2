@@ -1,3 +1,4 @@
+import CrmButton from '../CrmButton'
 import { useState } from 'react'
 import { createLead, updateLead, deleteLead, findDuplicates } from '../../api'
 import { STAGES } from '../../constants/leads'
@@ -82,12 +83,12 @@ export default function LeadEditModal({ lead, onClose, onSaved, onDeleted }) {
         {error && <div style={{ fontSize: 12, color: 'var(--fg-c81923)', textAlign: 'center' }}>{error}</div>}
         <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
           {!isNew && onDeleted && (
-            <button type="button" className="btn-ghost" onClick={handleDelete} style={{ justifyContent: 'center', color: 'var(--fg-e0473b)' }}>Удалить</button>
+            <CrmButton type="button" className="btn-ghost" onClick={handleDelete} style={{ justifyContent: 'center', color: 'var(--fg-e0473b)' }}>Удалить</CrmButton>
           )}
-          <button type="button" className="btn-ghost" onClick={onClose} style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-          <button type="submit" className="btn-primary" disabled={saving} style={{ flex: 2, justifyContent: 'center' }}>
+          <CrmButton type="button" className="btn-ghost" onClick={onClose} style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton type="submit" className="btn-primary" disabled={saving} style={{ flex: 2, justifyContent: 'center' }}>
             <SwapText>{saving ? 'Сохранение…' : isNew ? 'Добавить лида' : 'Сохранить'}</SwapText>
-          </button>
+          </CrmButton>
         </div>
       </form>
     </ModalOverlay>

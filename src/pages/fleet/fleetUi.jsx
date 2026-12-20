@@ -1,3 +1,4 @@
+import CrmButton from '../../components/CrmButton'
 // Кнопки-действия автопарка: общая серая кнопка CRM (.btn-ghost), вариант задаёт только цвет текста.
 const VARIANTS = {
   edit: { color: 'var(--fg-1366f0)' },
@@ -18,9 +19,9 @@ const ICONS = {
 export function PillBtn({ variant = 'neutral', icon, onClick, disabled, style, children }) {
   const v = VARIANTS[variant] || VARIANTS.neutral
   return (
-    <button onClick={onClick} disabled={disabled} className="btn-ghost"
+    <CrmButton onClick={onClick} disabled={disabled} className="btn-ghost"
       style={{ flexShrink: 0, color: variant === 'neutral' ? undefined : v.color, opacity: disabled ? 0.6 : 1, ...style }}>
       {icon && ICONS[icon]}{children}
-    </button>
+    </CrmButton>
   )
 }

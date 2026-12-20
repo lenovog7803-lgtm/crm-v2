@@ -132,7 +132,6 @@ function MainApp({ animateEntry }) {
   const motionRef = useRef({ page: null, cls: '' })
   if (motionRef.current.page !== page) motionRef.current = { page, cls: pageMotion(page, motionRef.current.page) }
   const [selectedOrderId, setSelectedOrderId] = useState(linkedOrder || null)
-  const [fullOrder, setFullOrder] = useState(true)
   const [orderEditVersion, setOrderEditVersion] = useState(0)
   const orderDraftRef = useRef(false)
   const orderDetailPaneRef = useRef(null)
@@ -248,7 +247,6 @@ function MainApp({ animateEntry }) {
   const openOrder = id => {
     if (orderDetailOpen && id === selectedOrderId) return
     if (!orderDetailOpen) {
-      setFullOrder(true)
       setSearch(loadPageSearch('orders'))
     }
     setDetailMeta(null)
@@ -393,20 +391,31 @@ function MainApp({ animateEntry }) {
     }
   })
 
-  // Subtle scroll parallax on the aurora orbs — offset via margin, not
-  // transform, since transform is already driven by the floatA/floatB
-  // CSS animations and a running animation's transform value always wins
-  // over one set from JS, so the scroll effect would otherwise be invisible.
+  // Individual translate composes with the CSS float animation without reflow.
   const orbARef = useRef(null)
   const orbBRef = useRef(null)
   const [scrolled, setScrolled] = useState(false)
-  useEffect(() => { setScrolled(false) }, [page])  // новая страница начинается сверху — заголовок снова большой
+  const scrollFrame = useRef(0)
+  useEffect(() => {
+    setScrolled(false)
+    for (const orb of [orbARef.current, orbBRef.current]) orb?.style.removeProperty('translate')
+    return () => {
+      cancelAnimationFrame(scrollFrame.current)
+      scrollFrame.current = 0
+    }
+  }, [page])
+  const [staticBackground] = useState(() => window.matchMedia('(max-width: 768px), (prefers-reduced-motion: reduce)'))
   const handleScrollParallax = e => {
-    const y = e.currentTarget.scrollTop
-    const sc = y > 24
-    setScrolled(prev => (prev === sc ? prev : sc))
-    if (orbARef.current) orbARef.current.style.marginTop = `${Math.min(y * 0.06, 40)}px`
-    if (orbBRef.current) orbBRef.current.style.marginBottom = `${Math.min(y * 0.04, 30)}px`
+    if (scrollFrame.current) return
+    const pane = e.currentTarget
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = 0
+      const y = Math.max(0, pane.scrollTop)
+      if ((y > 24) !== scrolled) setScrolled(y > 24)
+      if (staticBackground.matches) return
+      if (orbARef.current) orbARef.current.style.translate = `0 ${Math.min(y * .06, 40)}px`
+      if (orbBRef.current) orbBRef.current.style.translate = `0 ${-Math.min(y * .04, 30)}px`
+    })
   }
 
   return (
@@ -424,7 +433,7 @@ function MainApp({ animateEntry }) {
         />
 
         <main className="app-main">
-          <Topbar compact={scrolled} page={page} meta={detailMeta?.page === page ? detailMeta : null} onSignOut={signOut} period={page === 'finance' ? financePeriod : dashboardPeriod} onPeriodChange={page === 'finance' ? setFinancePeriod : setDashboardPeriod} availableMonths={availableMonths} search={search} onSearchChange={handleSearchChange} overdueItems={overdueItems} onOpenOrder={id => openOrder(id)} onNav={handleNav} onOpenPalette={() => setPaletteOpen(true)} />
+          <Topbar compact={scrolled} page={page} dashboardOrders={page === 'dashboard' ? allOrders : undefined} meta={detailMeta?.page === page ? detailMeta : null} onSignOut={signOut} period={page === 'finance' ? financePeriod : dashboardPeriod} onPeriodChange={page === 'finance' ? setFinancePeriod : setDashboardPeriod} availableMonths={availableMonths} search={search} onSearchChange={handleSearchChange} overdueItems={overdueItems} onOpenOrder={id => openOrder(id)} onNav={handleNav} onOpenPalette={() => setPaletteOpen(true)} />
           <div className={`scroll-area${motionRef.current.cls}`} key={ordersWorkspace ? 'orders-workspace' : page} onScroll={handleScrollParallax}>
             {/* редкие разделы грузятся отдельными кусками при первом открытии */}
             <Suspense fallback={<Loader padding={40} />}>
@@ -432,18 +441,9 @@ function MainApp({ animateEntry }) {
             {page === 'my-dashboard' && <ErrorBoundary><ManagerDashboard /></ErrorBoundary>}
 
             {ordersWorkspace && (
-              <div className={`orders-workspace${orderDetailOpen ? ' has-order' : ''}${orderDetailOpen && canShowOrderList && !fullOrder ? ' is-split' : ''}`}>
+              <div className={`orders-workspace${orderDetailOpen ? ' has-order' : ''}`}>
                 {canShowOrderList && (
                   <section className="orders-workspace-list" aria-label="Список заявок">
-                    {orderDetailOpen && (
-                      <div className="orders-workspace-search">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                          <circle cx="11" cy="11" r="6.5" />
-                          <path d="m16 16 4 4" />
-                        </svg>
-                        <input type="search" aria-label="Поиск по заявкам" placeholder="Поиск по заявкам" value={search} onChange={event => handleSearchChange(event.target.value)} />
-                      </div>
-                    )}
                     <Orders
                       onOpenOrder={openOrderFromList}
                       onAddOrder={() => setShowOrderModal(true)}
@@ -463,8 +463,6 @@ function MainApp({ animateEntry }) {
                       onMeta={metaFor('order-detail')}
                       onBack={() => handleNav('orders')}
                       orderDraftRef={orderDraftRef}
-                      onToggleFullOrder={canShowOrderList ? () => setFullOrder(value => !value) : undefined}
-                      fullOrder={fullOrder}
                       onDelete={() => { invalidateOrdersCache(); setOrdersKey(k => k + 1) }}
                       onOpenClient={id => openClient(id)}
                       onOpenCarrier={id => openCarrier(id)}

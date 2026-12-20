@@ -1,3 +1,4 @@
+import CrmButton from '../CrmButton'
 import { useState, useEffect } from 'react'
 import { getLeaderboard } from '../../api'
 import { useAuth } from '../../AuthContext'
@@ -29,7 +30,7 @@ export default function LeaderboardView() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="card" style={{ padding: '10px 12px', display: 'flex', gap: 6, width: 'fit-content' }}>
         {PERIODS.map(p => (
-          <button key={p.id} onClick={() => setPeriod(p.id)} className="btn-chip" style={{ border: 'none', background: period === p.id ? 'var(--chip-strong)' : 'rgba(var(--ink-rgb), 0.06)', color: period === p.id ? '#fff' : 'var(--text-secondary)' }}>{p.label}</button>
+          <CrmButton key={p.id} onClick={() => setPeriod(p.id)} className="btn-chip" style={{ border: 'none', background: period === p.id ? 'var(--chip-strong)' : 'rgba(var(--ink-rgb), 0.06)', color: period === p.id ? '#fff' : 'var(--text-secondary)' }}>{p.label}</CrmButton>
         ))}
       </div>
 

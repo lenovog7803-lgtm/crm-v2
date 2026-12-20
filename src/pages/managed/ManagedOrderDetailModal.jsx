@@ -1,9 +1,15 @@
 import ManagedCommissionReceipts from './ManagedCommissionReceipts'
+import CrmButton from '../../components/CrmButton'
+import ManagedGlassButton from './ManagedGlassButton'
+import { GlassCard } from './liquid-glass/glass-card'
+import './managedGlass.css'
 import { formatMoney, orderCurrency } from './managedMoney'
 import { useRef, useState } from 'react'
 import { downloadManagedOrderFile, updateManagedOrder } from '../../api'
 import GlassDialog from '../../components/GlassDialog'
 import ModalScrim from '../../components/ModalScrim'
+
+const fileCardOptics = { borderAlpha: 0, outlineAlpha: 0, mirror: 0, refraction: 0.6 }
 
 function formatDate(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value.split('-').reverse().join('.') : value
@@ -140,7 +146,7 @@ export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDele
             <p>{order.order_number || 'Заявка'}</p>
             <h2>{order.route_from || '—'} → {order.route_to || '—'}</h2>
           </div>
-          <button type="button" className="btn-icon" data-dialog-dismiss aria-label="Закрыть">×</button>
+          <CrmButton type="button" className="btn-icon" data-dialog-dismiss aria-label="Закрыть">×</CrmButton>
         </header>
 
         <section className="managed-order-route" aria-label="Погрузка и выгрузка">
@@ -158,22 +164,25 @@ export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDele
               {phoneLink(order.client_phone)}
             </div>
           )}
-          <div className="managed-order-resource">
+          <GlassCard className="managed-order-resource managed-glass-file-card rounded-xl" tint={0.4}
+            backdrop=".managed-order-detail" except=".managed-glass-button" optics={fileCardOptics}>
             <div>
               <span>Файл заявки</span>
               {!order.source_file && <small>Не прикреплён</small>}
             </div>
             {order.source_file ? (
-              <button type="button" className="btn-ghost" onClick={download} disabled={downloading}>{downloading ? 'Скачиваю…' : 'Скачать'}</button>
+              <ManagedGlassButton size="sm" onClick={download} disabled={downloading}>
+                {downloading ? 'Скачиваю…' : 'Скачать'}
+              </ManagedGlassButton>
             ) : (
               <>
                 <input ref={fileInput} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp" hidden onChange={attach} />
-                <button type="button" className="btn-ghost" onClick={() => fileInput.current?.click()} disabled={attaching}>
+                <ManagedGlassButton size="sm" onClick={() => fileInput.current?.click()} disabled={attaching}>
                   {attaching ? 'Прикрепляю…' : 'Прикрепить файл'}
-                </button>
+                </ManagedGlassButton>
               </>
             )}
-          </div>
+          </GlassCard>
           {fileError && <p className="managed-order-file-error" role="alert">{fileError}</p>}
         </div>
 
@@ -193,7 +202,7 @@ export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDele
             ['Загрузка', order.is_my_load === false ? 'Владельца машины' : 'Моя'],
             ['Примечания', order.notes],
           ]} />
-          <button type="button" className="btn-ghost managed-order-delete" disabled={moving} onClick={onDelete}>Удалить заявку</button>
+          <CrmButton type="button" className="btn-ghost managed-order-delete" disabled={moving} onClick={onDelete}>Удалить заявку</CrmButton>
         </details>
 
         {manualCopy && <textarea className="form-input" aria-label="Текст для водителя" readOnly
@@ -201,11 +210,13 @@ export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDele
 
         {moveError && <p role="alert">{moveError}</p>}
         <footer className="managed-order-modal-actions">
-          <button type="button" className="btn-ghost" onClick={move} disabled={moving || attaching}>
+          <ManagedGlassButton size="sm" onClick={move} disabled={moving || attaching}>
             {moving ? 'Переношу…' : order.direction === 'backward' ? 'Перенести в прямой рейс' : 'Перенести в обратку'}
-          </button>
-          <button type="button" className="btn-ghost" disabled={moving || attaching} onClick={onEdit}>Изменить</button>
-          <button type="button" className="btn-primary" onClick={copyForDriver}>Скопировать для водителя</button>
+          </ManagedGlassButton>
+          <ManagedGlassButton size="sm" disabled={moving || attaching} onClick={onEdit}>Изменить</ManagedGlassButton>
+          <ManagedGlassButton size="sm" accent className="managed-glass-copy" onClick={copyForDriver}>
+            Скопировать для водителя
+          </ManagedGlassButton>
           {copied && <span className="managed-order-copy-status" role="status">Скопировано</span>}
         </footer>
       </GlassDialog>

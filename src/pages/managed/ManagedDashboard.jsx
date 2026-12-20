@@ -1,4 +1,5 @@
 import { formatMoney, moneyGroup } from './managedMoney'
+import CrmButton from '../../components/CrmButton'
 import { useState, useEffect } from 'react'
 import { getManagedDashboard } from '../../api'
 import { CountUp } from '../../components/CountUp'
@@ -70,7 +71,7 @@ export default function ManagedDashboard({ onOpenTrip, onNav }) {
 
   if (loadError) return (
     <div className="card" style={{ padding: 18 }} role="status">
-      Не удалось загрузить дашборд. <button className="btn-ghost" onClick={() => setRetry(value => value + 1)}>Повторить</button>
+      Не удалось загрузить дашборд. <CrmButton className="btn-ghost" onClick={() => setRetry(value => value + 1)}>Повторить</CrmButton>
     </div>
   )
   if (!d) return <Loader padding={20} />

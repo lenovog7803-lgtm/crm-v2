@@ -1,3 +1,4 @@
+import CrmButton from '../../components/CrmButton'
 import ModalScrim from '../../components/ModalScrim'
 import GlassDialog from '../../components/GlassDialog'
 import { useState, useEffect, useCallback } from 'react'
@@ -167,7 +168,7 @@ function TripInfoCard({ trip, revenue, finance, onSave, onReload }) {
       <div style={{ padding: '16px 18px 20px', borderTop: '1px solid var(--fill-2)' }}>
       {dirty && (
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
-          <button onClick={() => persist()} className="btn-primary" style={{ padding: '7px 14px', fontSize: 12 }}>Сохранить</button>
+          <CrmButton onClick={() => persist()} className="btn-primary" style={{ padding: '7px 14px', fontSize: 12 }}>Сохранить</CrmButton>
         </div>
       )}
 
@@ -186,9 +187,9 @@ function TripInfoCard({ trip, revenue, finance, onSave, onReload }) {
         <div>
           <div style={{ fontSize: 11, color: 'var(--text-3)', marginBottom: 4 }}>Топливо оплачено?</div>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <button onClick={() => { const n = { ...f, fuel_paid: !f.fuel_paid }; setF(n); persist(n) }} className="btn-chip" style={{ border: '1px solid', borderColor: f.fuel_paid ? 'var(--fg-1e9e5a)' : 'var(--line)', background: f.fuel_paid ? 'rgba(var(--rgb-30-158-90), 0.1)' : 'var(--surface)', color: f.fuel_paid ? 'var(--fg-1e9e5a)' : 'var(--text-3)', whiteSpace: 'nowrap' }}>
+            <CrmButton onClick={() => { const n = { ...f, fuel_paid: !f.fuel_paid }; setF(n); persist(n) }} className="btn-chip" style={{ border: '1px solid', borderColor: f.fuel_paid ? 'var(--fg-1e9e5a)' : 'var(--line)', background: f.fuel_paid ? 'rgba(var(--rgb-30-158-90), 0.1)' : 'var(--surface)', color: f.fuel_paid ? 'var(--fg-1e9e5a)' : 'var(--text-3)', whiteSpace: 'nowrap' }}>
               {f.fuel_paid ? '✓ оплачено' : 'не оплачено'}
-            </button>
+            </CrmButton>
             <input value={f.fuel_paid_by} placeholder="кто платил" onChange={e => set('fuel_paid_by', e.target.value)} onBlur={() => dirty && persist()} style={{ ...fieldStyle, flex: 1, minWidth: 0 }} />
           </div>
         </div>
@@ -203,7 +204,7 @@ function TripInfoCard({ trip, revenue, finance, onSave, onReload }) {
       {/* Прочие расходы — с отметкой оплаты и чеком */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>Расходы по рейсу</div>
-        <button onClick={addExpense} className="btn-ghost">+ расход</button>
+        <CrmButton onClick={addExpense} className="btn-ghost">+ расход</CrmButton>
       </div>
       {f.expenses.length === 0 && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', padding: '4px 0 10px' }}>Платные дороги, суточные, штрафы, мойка, паром и т.д.</div>}
       {f.expenses.map(e => (
@@ -213,12 +214,12 @@ function TripInfoCard({ trip, revenue, finance, onSave, onReload }) {
               {EXPENSE_KINDS.map(k => <option key={k}>{k}</option>)}
             </Select>
             <input type="number" value={e.amount} placeholder="BYN" onChange={ev => setExpense(e.id, 'amount', ev.target.value)} onBlur={() => persist()} style={{ ...fieldStyle, width: 100 }} />
-            <button onClick={() => delExpense(e.id)} className="btn-x" style={{ fontSize: 14, flexShrink: 0 }}>✕</button>
+            <CrmButton onClick={() => delExpense(e.id)} className="btn-x" style={{ fontSize: 14, flexShrink: 0 }}>✕</CrmButton>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button onClick={() => toggleExpensePaid(e.id)} className="btn-chip" style={{ border: '1px solid', borderColor: e.paid ? 'var(--fg-1e9e5a)' : 'var(--line)', background: e.paid ? 'rgba(var(--rgb-30-158-90), 0.1)' : 'var(--surface)', color: e.paid ? 'var(--fg-1e9e5a)' : 'var(--text-3)', whiteSpace: 'nowrap' }}>
+            <CrmButton onClick={() => toggleExpensePaid(e.id)} className="btn-chip" style={{ border: '1px solid', borderColor: e.paid ? 'var(--fg-1e9e5a)' : 'var(--line)', background: e.paid ? 'rgba(var(--rgb-30-158-90), 0.1)' : 'var(--surface)', color: e.paid ? 'var(--fg-1e9e5a)' : 'var(--text-3)', whiteSpace: 'nowrap' }}>
               {e.paid ? '✓ оплачено' : 'не оплачено'}
-            </button>
+            </CrmButton>
             <input value={e.paid_by || ''} placeholder="кто платил" onChange={ev => setExpense(e.id, 'paid_by', ev.target.value)} onBlur={() => persist()} style={{ ...fieldStyle, flex: '1 1 110px', minWidth: 0, padding: '7px 10px' }} />
             <input value={e.receipt_url || ''} placeholder="ссылка на чек" onChange={ev => setExpense(e.id, 'receipt_url', ev.target.value)} onBlur={() => persist()} style={{ ...fieldStyle, flex: '2 1 140px', minWidth: 0, padding: '7px 10px' }} />
             <input value={e.note || ''} placeholder="примечание" onChange={ev => setExpense(e.id, 'note', ev.target.value)} onBlur={() => persist()} style={{ ...fieldStyle, flex: '2 1 120px', minWidth: 0, padding: '7px 10px' }} />
@@ -252,8 +253,8 @@ function TripInfoCard({ trip, revenue, finance, onSave, onReload }) {
         </div>
 
         <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-          <button onClick={() => addPayout('advance')} className="btn-ghost">+ аванс</button>
-          <button onClick={() => addPayout('payout')} className="btn-ghost" style={{ color: 'var(--fg-1e9e5a)' }}>+ выплата</button>
+          <CrmButton onClick={() => addPayout('advance')} className="btn-ghost">+ аванс</CrmButton>
+          <CrmButton onClick={() => addPayout('payout')} className="btn-ghost" style={{ color: 'var(--fg-1e9e5a)' }}>+ выплата</CrmButton>
         </div>
         {payouts.length > 0 && (
           <div style={{ marginTop: 8 }}>
@@ -262,7 +263,7 @@ function TripInfoCard({ trip, revenue, finance, onSave, onReload }) {
                 <span>{p.kind === 'advance' ? 'Аванс' : 'Выплата'} · {fmtDate(p.date)}</span>
                 <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                   <b style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink)' }}>{money(p.amount)} Br</b>
-                  <button onClick={() => removePayout(p.id)} className="btn-x" style={{ fontSize: 13 }}>✕</button>
+                  <CrmButton onClick={() => removePayout(p.id)} className="btn-x" style={{ fontSize: 13 }}>✕</CrmButton>
                 </span>
               </div>
             ))}
@@ -305,7 +306,7 @@ function CommentsCard({ entity, id, comments, onReload }) {
         <div key={c.id} style={{ padding: '7px 0', borderBottom: '1px solid var(--fill)', fontSize: 13, color: '#3A424E' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
             <span style={{ color: 'var(--text-3)', fontSize: 11 }}>{c.author || '—'} · {fmtDate(c.created_at)}</span>
-            <button onClick={() => del(c.id)} className="btn-x" style={{ fontSize: 12 }}>✕</button>
+            <CrmButton onClick={() => del(c.id)} className="btn-x" style={{ fontSize: 12 }}>✕</CrmButton>
           </div>
           <div style={{ marginTop: 2, whiteSpace: 'pre-wrap' }}>{c.text}</div>
         </div>
@@ -313,7 +314,7 @@ function CommentsCard({ entity, id, comments, onReload }) {
       {list.length === 0 && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', padding: '2px 0 10px' }}>Пока нет</div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
         <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} placeholder="Добавить комментарий…" style={{ ...fieldStyle, flex: 1 }} />
-        <button onClick={add} className="btn-primary" style={{ padding: '8px 14px', fontSize: 12 }}>ОК</button>
+        <CrmButton onClick={add} className="btn-primary" style={{ padding: '8px 14px', fontSize: 12 }}>ОК</CrmButton>
       </div>
     </div>
   )
@@ -372,10 +373,10 @@ function EditTripModal({ trip, onClose, onSaved }) {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-          <button onClick={save} disabled={saving || !form.name.trim()} className="btn-primary" style={{ flex: 2, justifyContent: 'center' }}>
+          <CrmButton data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton onClick={save} disabled={saving || !form.name.trim()} className="btn-primary" style={{ flex: 2, justifyContent: 'center' }}>
             <SwapText>{saving ? 'Сохраняю…' : 'Сохранить'}</SwapText>
-          </button>
+          </CrmButton>
         </div>
       </GlassDialog>
     </ModalScrim>
@@ -416,8 +417,8 @@ function FleetOrderCard({ order, onReload, onOpen }) {
           {order.client_name || 'Клиент не указан'}
         </div>
         <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-          <button onClick={dup} title="Дублировать" className="btn-x" style={{ fontSize: 13 }}>⧉</button>
-          <button onClick={remove} title="Удалить" className="btn-x" style={{ fontSize: 14 }}>✕</button>
+          <CrmButton onClick={dup} title="Дублировать" className="btn-x" style={{ fontSize: 13 }}>⧉</CrmButton>
+          <CrmButton onClick={remove} title="Удалить" className="btn-x" style={{ fontSize: 14 }}>✕</CrmButton>
         </div>
       </div>
       {(order.loading_address || order.unloading_address) && (
@@ -445,7 +446,7 @@ function DirectionSection({ title, orders, onAdd, onReload, onOpen }) {
     <div className="card" style={{ padding: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>{title}</div>
-        <button onClick={onAdd} className="btn-icon" style={{ width: 26, height: 26, color: 'var(--fg-1366f0)', fontSize: 15, fontWeight: 700 }}>+</button>
+        <CrmButton onClick={onAdd} className="btn-icon" style={{ width: 26, height: 26, color: 'var(--fg-1366f0)', fontSize: 15, fontWeight: 700 }}>+</CrmButton>
       </div>
       {orders.map(o => <FleetOrderCard key={o.id} order={o} onReload={onReload} onOpen={onOpen} />)}
       {orders.length === 0 && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', textAlign: 'center', padding: 20 }}>Заказов пока нет</div>}

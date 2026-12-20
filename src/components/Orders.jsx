@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import ModalScrim from './ModalScrim'
 import GlassDialog from './GlassDialog'
 import { useState, useEffect, useMemo, useRef } from 'react'
@@ -315,11 +316,11 @@ export default function Orders({ onOpenOrder, onAddOrder, refreshKey, search = '
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div className="orders-toolbar">
         <div className="orders-filters" role="group" aria-label="Фильтры заявок">
-          <Select fit triggerLabel={statusFilter === 'active' ? 'Активные' : statusFilter === 'all' ? 'Статус' : undefined} className={`orders-pill${statusFilter !== 'all' ? ' is-on' : ''}`} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+          <Select fit aria-label="Статус" triggerLabel={statusFilter === 'active' ? 'Активные' : statusFilter === 'all' ? 'Статус' : undefined} className={`orders-pill${statusFilter !== 'all' ? ' is-on' : ''}`} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             {statusChips.map(c => <option key={c.key} value={c.key}>{c.key === 'all' ? 'Статус: все' : c.label}</option>)}
           </Select>
           {/* оплата — один выпадающий выбор вместо трёх кнопок */}
-          <Select fit triggerLabel={payFilter ? 'Оплата · 1' : 'Оплата'} className={`orders-pill${payFilter ? ' is-on' : ''}`} value={payFilter || ''} onChange={e => setPayFilter(e.target.value || null)}>
+          <Select fit aria-label="Оплата" triggerLabel={payFilter ? 'Оплата · 1' : 'Оплата'} className={`orders-pill${payFilter ? ' is-on' : ''}`} value={payFilter || ''} onChange={e => setPayFilter(e.target.value || null)}>
             <option value="">Оплата: все</option>
             <option value="clientUnpaid">Не оплачено клиентом</option>
             <option value="carrierUnpaid">Не оплачено перевозчику</option>
@@ -331,10 +332,10 @@ export default function Orders({ onOpenOrder, onAddOrder, refreshKey, search = '
             Документы{docFilters.length > 0 && ` · ${docFilters.length}`}
           </MultiMenu>
         </div>
-        <button type="button" className="btn-primary orders-create" onClick={onAddOrder}>
+        <CrmButton type="button" className="btn-primary orders-create" onClick={onAddOrder}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
           Новая заявка
-        </button>
+        </CrmButton>
       </div>
 
       {/* Mobile: iOS-style grouped list */}
@@ -348,7 +349,7 @@ export default function Orders({ onOpenOrder, onAddOrder, refreshKey, search = '
           {!loading && loadError && (
             <div style={{ padding: 40, textAlign: 'center' }}>
               <div style={{ color: '#8E8E93', fontSize: 14, marginBottom: 12 }}>Не удалось загрузить заявки</div>
-              <button onClick={loadOrders} className="btn-primary">Повторить</button>
+              <CrmButton onClick={loadOrders} className="btn-primary">Повторить</CrmButton>
             </div>
           )}
           {!loading && !loadError && filtered.length === 0 && (
@@ -595,7 +596,7 @@ export default function Orders({ onOpenOrder, onAddOrder, refreshKey, search = '
         {!loading && loadError && (
           <div style={{ padding: '40px', textAlign: 'center' }}>
             <div style={{ color: 'var(--text-tertiary)', fontSize: 14, marginBottom: 12 }}>Не удалось загрузить заявки</div>
-            <button onClick={loadOrders} className="btn-primary">Повторить</button>
+            <CrmButton onClick={loadOrders} className="btn-primary">Повторить</CrmButton>
           </div>
         )}
         {!loading && !loadError && filtered.length === 0 && (
@@ -726,15 +727,15 @@ function CorrespondenceModal({ orderIds, onClose, onSaved }) {
         />
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
+          <CrmButton data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
             Отмена
-          </button>
-          <button
+          </CrmButton>
+          <CrmButton
             onClick={save}
             disabled={saving || !type} className="btn-primary" style={{ flex: 2, justifyContent: 'center' }}
           >
             <SwapText>{saving ? 'Сохраняю…' : 'Отметить'}</SwapText>
-          </button>
+          </CrmButton>
         </div>
       </GlassDialog>
     </ModalScrim>

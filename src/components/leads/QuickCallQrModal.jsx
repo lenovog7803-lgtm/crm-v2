@@ -26,9 +26,7 @@ export default function QuickCallQrModal({ lead, onClose }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0, 0, 0, 0.45)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
+        background: 'var(--dialog-scrim)',
         padding: 16,
         animation: 'fadeIn 0.15s ease-out',
       }}
@@ -38,7 +36,9 @@ export default function QuickCallQrModal({ lead, onClose }) {
         style={{
           width: '100%',
           maxWidth: 340,
-          background: 'var(--panel)',
+          background: 'var(--crm-glass-fill)',
+          backdropFilter: 'var(--crm-glass-filter)',
+          WebkitBackdropFilter: 'var(--crm-glass-filter)',
           borderRadius: 22,
           padding: 24,
           boxShadow: '0 24px 48px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(var(--ink-rgb), 0.12)',

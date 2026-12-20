@@ -1,3 +1,4 @@
+import CrmButton from '../components/CrmButton'
 import { useState, useEffect } from 'react'
 import { getMissingPP, getKudirEntries, updateKudirEntry, unlockKudirEntry, exportKudirUrl, updateOrder, resyncKudir, resyncKudirStatus, resyncKudirCancel } from '../api'
 import { useToast } from '../components/Toast'
@@ -86,12 +87,12 @@ function MissingPPRow({ order, onSaved }) {
           </div>
         )
       })}
-      <button
+      <CrmButton
         onClick={save}
         disabled={saving} className="btn-primary" style={{ opacity: saving ? 0.6 : 1 }}
       >
         {saving ? '...' : 'Сохранить'}
-      </button>
+      </CrmButton>
     </div>
   )
 }
@@ -255,25 +256,25 @@ function BookTab() {
             boxSizing: 'border-box',
           }}
         />
-        <button
+        <CrmButton
           onClick={resync}
           disabled={resyncing}
           title="Пересчитать книгу по всем заявкам (нал, «Акт б/н», группировка ПП). Ручные правки не трогает." className="btn-ghost" style={{ marginLeft: 'auto', opacity: resyncing ? 0.6 : 1, whiteSpace: 'nowrap' }}
         >
           {resyncing ? (resyncMsg || 'Пересчёт…') : 'Пересчитать'}
-        </button>
+        </CrmButton>
         {resyncing && (
-          <button
+          <CrmButton
             onClick={cancelResync} className="btn-ghost" style={{ color: 'var(--fg-e0473b)', whiteSpace: 'nowrap' }}
           >
             Остановить
-          </button>
+          </CrmButton>
         )}
-        <button
+        <CrmButton
           onClick={download} className="btn-primary"
         >
           Скачать
-        </button>
+        </CrmButton>
       </div>
 
       <div className="card" style={{ padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -426,12 +427,12 @@ function EntryRow({ entry, onChanged }) {
             data-plain style={cellInputStyle}
           />
           {locked && (
-            <button
+            <CrmButton
               onClick={revert}
               title="Снять ручную правку — строка снова будет пересчитываться автоматически" className="btn-bare" style={{ flexShrink: 0, color: 'var(--text-tertiary)', fontSize: 10, padding: '2px 4px', whiteSpace: 'nowrap' }}
             >
               снять
-            </button>
+            </CrmButton>
           )}
         </div>
       </td>

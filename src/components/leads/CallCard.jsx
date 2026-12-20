@@ -1,3 +1,4 @@
+import CrmButton from '../CrmButton'
 import { useState, useEffect } from 'react'
 import { getCallHistory, claimLead } from '../../api'
 import { stageById, outcomeById } from '../../constants/leads'
@@ -95,7 +96,7 @@ export default function CallCard({ lead, onEdit, onClaim, part, children }) {
           <h2 className="lead-company-title" title={companyName}>{companyName}</h2>
           <div className="lead-contact-meta">{[stage.label, contact, lead.city].filter(Boolean).join(' · ')}</div>
         </div>
-        <button type="button" onClick={() => onEdit(lead)} className="btn-ghost">Изменить</button>
+        <CrmButton type="button" onClick={() => onEdit(lead)} className="btn-ghost">Изменить</CrmButton>
       </div>
       <div className="lead-contact-actions">
         {digits
@@ -103,7 +104,7 @@ export default function CallCard({ lead, onEdit, onClaim, part, children }) {
           : <span className="lead-assignment">Телефон не указан</span>}
         {assigned
           ? <span className="lead-assignment">{assigned === myId ? 'В вашей работе' : 'В работе'}</span>
-          : <button type="button" onClick={handleClaimLead} className="btn-ghost">Взять в работу</button>}
+          : <CrmButton type="button" onClick={handleClaimLead} className="btn-ghost">Взять в работу</CrmButton>}
       </div>
       {(website || email) && (
         <div className="lead-contact-links">

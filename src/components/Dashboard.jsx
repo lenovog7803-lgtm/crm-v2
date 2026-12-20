@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import ModalScrim from './ModalScrim'
 import GlassDialog from './GlassDialog'
 import { useState, useEffect, useRef } from 'react'
@@ -10,6 +11,9 @@ import { Gauge } from '../bklit/charts/gauge'
 import { mouseOnly } from '../motion'
 import { clientPaymentBalance, fmtMoney, inPeriod, initials, getGradient } from '../utils'
 import { SwapText } from './Transitions'
+import { dashboardFinancialOrders, unloadDay, orderMargin, summarizeDashboardMargin } from '../dashboardMargin'
+
+const marginPercentFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
 
 const MONTH_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь']
 const MONTH_RU_SHORT = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек']
@@ -18,18 +22,6 @@ const fmtMonthLabel = m => {
   if (!m || !m.includes('-')) return m
   const [y, mo] = m.split('-')
   return `${MONTH_RU[parseInt(mo) - 1]} ${y}`
-}
-
-const unloadDay = order => String(order.unload_date || '').slice(0, 10)
-const orderMargin = order => (Number(order.client_rate) || 0) - (Number(order.carrier_rate) || 0)
-
-function dashboardFinancialOrders(orders) {
-  return orders.filter(order => {
-    const day = unloadDay(order)
-    return !order.deleted && order.status !== 'cancelled'
-      && /^\d{4}-\d{2}-\d{2}$/.test(day)
-      && !Number.isNaN(Date.parse(day))
-  })
 }
 
 function getPrevPeriod(period) {
@@ -44,9 +36,7 @@ function getPrevPeriod(period) {
 
 function calcStats(orders, financialOrders, period, apiData) {
   const filtered = financialOrders.filter(order => inPeriod(unloadDay(order), period))
-  const revenue = filtered.reduce((s, o) => s + (Number(o.client_rate) || 0), 0)
-  const cost = filtered.reduce((s, o) => s + (Number(o.carrier_rate) || 0), 0)
-  const margin = revenue - cost
+  const financial = summarizeDashboardMargin(filtered)
 
   const allDone = orders.filter(o => o.status === 'done' || o.status === 'delivered' || o.status === 'completed')
   const debtorOrders = allDone.map(o => ({ ...o, ...clientPaymentBalance(o) })).filter(o => o.remaining > 0)
@@ -102,7 +92,7 @@ function calcStats(orders, financialOrders, period, apiData) {
   const carriersCount = apiData?.carriers_count || 0
 
   return {
-    revenue, cost, margin, tripCount: filtered.length,
+    ...financial,
     clientDebt, carrierDebt, clientPaidPct, carrierPaidPct,
     active: activeOrders, done: deliveredOrders,
     clientsCount, carriersCount,
@@ -292,7 +282,7 @@ function DebtModal({ title, orders, party = 'client', onClose, onOpenOrder }) {
                 {orders.length} заявок · {groups.length} {party === 'carrier' ? 'перевозчиков' : 'клиентов'}
               </div>
             </div>
-            <button data-dialog-dismiss onClick={onClose} className="ios-sheet-close" aria-label="Закрыть"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
+            <CrmButton data-dialog-dismiss onClick={onClose} className="ios-sheet-close" aria-label="Закрыть"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></CrmButton>
           </div>
           {orders.length === 0 && <div style={{ color: 'var(--text-tertiary)', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>Нет неоплаченных заявок</div>}
           {groups.length > 0 && (
@@ -375,7 +365,7 @@ function FullListModal({ title, subtitle, items, valueOf, color, bg, onClose }) 
               <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 17, color: 'var(--ink)' }}>{title}</div>
               <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>{subtitle}</div>
             </div>
-            <button data-dialog-dismiss onClick={onClose} className="ios-sheet-close" aria-label="Закрыть"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
+            <CrmButton data-dialog-dismiss onClick={onClose} className="ios-sheet-close" aria-label="Закрыть"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></CrmButton>
           </div>
           {items.length === 0 ? (
             <div style={{ textAlign: 'center', padding: 30, fontSize: 13, color: 'var(--text-3)' }}>Нет данных</div>
@@ -422,13 +412,13 @@ function GoalEditModal({ goalKey, value, onChange, onClose, onSave }) {
             <span style={{ position: 'absolute', right: 13, top: '50%', transform: 'translateY(-50%)', fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 600 }}>{meta.unit}</span>
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-            <button data-dialog-dismiss className="btn-ghost" onClick={onClose} style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-            <button
+            <CrmButton data-dialog-dismiss className="btn-ghost" onClick={onClose} style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+            <CrmButton
               className="btn-primary"
               disabled={saving}
               onClick={async () => { setSaving(true); await onSave(); setSaving(false) }}
               style={{ flex: 1, justifyContent: 'center', opacity: saving ? 0.7 : 1 }}
-            ><SwapText>{saving ? 'Сохранение…' : 'Сохранить'}</SwapText></button>
+            ><SwapText>{saving ? 'Сохранение…' : 'Сохранить'}</SwapText></CrmButton>
           </div>
         </div>
       </GlassDialog>
@@ -474,7 +464,7 @@ export default function Dashboard({ onNav, onOpenOrder, period = 'month', onMont
   const stats = calcStats(allOrders, financialOrders, period, apiData)
   const chart = buildChartData(financialOrders, period)
 
-  const { revenue, cost, margin, tripCount, clientDebt, carrierDebt, clientPaidPct, carrierPaidPct, active, done, clientsCount, carriersCount,
+  const { revenue, cost, margin, tripCount, marginPercent, averageMargin, clientDebt, carrierDebt, clientPaidPct, carrierPaidPct, active, done, clientsCount, carriersCount,
     topClients, topByMargin, topDebtors, debtorOrders, carrierDebtOrders } = stats
 
   const prevPeriodKey = getPrevPeriod(period)
@@ -574,7 +564,7 @@ export default function Dashboard({ onNav, onOpenOrder, period = 'month', onMont
             <span style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,0.72)' }}>BYN</span>
           </div>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.72)', marginTop: 6 }}>
-            <span>Ставка клиента − ставка перевозчика · по выгрузке</span>
+            <span>Маржинальность {marginPercentFormat.format(marginPercent)}% · по дате выгрузки</span>
             {chart.prev?.some(value => value !== 0) && (
               <span className="dashboard-chart-legend">
                 <span>Текущий период</span>
@@ -586,10 +576,14 @@ export default function Dashboard({ onNav, onOpenOrder, period = 'month', onMont
           <div className="hero-chart" style={{ margin: isMobile ? '12px -6px 0' : '16px -8px 0' }}>
             <MarginChart dates={chart.dates} current={chart.current} prev={chart.prev} labels={chart.mode === 'months' ? chart.labels : undefined} height={isMobile ? 170 : 190} />
           </div>
-          <div style={{ display: 'flex', gap: isMobile ? 16 : 28, marginTop: isMobile ? 14 : 20, paddingTop: isMobile ? 12 : 14, borderTop: '1px solid rgba(255,255,255,calc(0.25 * var(--rim-k)))' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: isMobile ? 16 : 28, marginTop: isMobile ? 14 : 20, paddingTop: isMobile ? 12 : 14, borderTop: '1px solid rgba(255,255,255,calc(0.25 * var(--rim-k)))' }}>
             <div>
               <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', marginBottom: 2 }}>Выручка</div>
               <div style={{ fontWeight: 600, fontSize: isMobile ? 14 : 16, fontVariantNumeric: 'tabular-nums' }}><CountUp value={revenue} format={v => `${Math.round(v).toLocaleString('ru-RU')} BYN`} /></div>
+            </div>
+            <div>
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', marginBottom: 2 }}>Перевозчикам</div>
+              <div style={{ fontWeight: 600, fontSize: isMobile ? 14 : 16, fontVariantNumeric: 'tabular-nums' }}><CountUp value={cost} format={v => `${Math.round(v).toLocaleString('ru-RU')} BYN`} /></div>
             </div>
             <div>
               <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.78)', marginBottom: 2 }}>Прибыль после расчётного налога</div>
@@ -644,7 +638,7 @@ export default function Dashboard({ onNav, onOpenOrder, period = 'month', onMont
               items={[
                 { key: 'profit', label: 'Прибыль', fact: netProfit, goal: goals.profit_goal, color: '#04769F', fmt: v => `${Math.round(v).toLocaleString('ru-RU')} BYN` },
                 { key: 'trips', label: 'Рейсы', fact: tripCount, goal: goals.trips_goal, color: '#0593C6', fmt: v => Math.round(v) },
-                { key: 'margin', label: 'Маржа/рейс', fact: tripCount ? margin / tripCount : 0, goal: goals.margin_goal, color: '#6CCBEB', fmt: v => `${Math.round(v).toLocaleString('ru-RU')} BYN` },
+                { key: 'margin', label: 'Маржа/рейс', fact: averageMargin, goal: goals.margin_goal, color: '#6CCBEB', fmt: v => `${Math.round(v).toLocaleString('ru-RU')} BYN` },
                 { key: 'new_clients', label: 'Новые клиенты', fact: goals.new_clients_fact, goal: goals.new_clients_goal, color: '#DB3996', fmt: v => Math.round(v) },
               ]} /> : <div style={{ height: 112 }} />}
             </div>

@@ -1,3 +1,4 @@
+import CrmButton from '../CrmButton'
 import { useState, useEffect, useRef } from 'react'
 import { OUTCOMES, LOST_REASONS, DATE_PRESETS } from '../../constants/leads'
 import { OutcomeIcon } from './OutcomeIcon'
@@ -124,9 +125,9 @@ export default function CallOutcomeBar({ lead, onSave, saving }) {
           <span style={labelStyle}>Когда перезвонить</span>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
             {DATE_PRESETS.map(p => (
-              <button key={p.days} onClick={() => setPreset(p.days)} className="btn-ghost" style={{ padding: '6px 12px', fontSize: 12 }}>
+              <CrmButton key={p.days} onClick={() => setPreset(p.days)} className="btn-ghost" style={{ padding: '6px 12px', fontSize: 12 }}>
                 {p.label}
-              </button>
+              </CrmButton>
             ))}
           </div>
           <DateInput
@@ -146,10 +147,10 @@ export default function CallOutcomeBar({ lead, onSave, saving }) {
 
       {error && <div style={{ fontSize: 12, color: 'var(--fg-e0473b)', marginBottom: 12 }}>{error}</div>}
 
-      <button onClick={handleSave} disabled={saving || !outcome} className="btn-primary lead-save">
+      <CrmButton onClick={handleSave} disabled={saving || !outcome} className="btn-primary lead-save">
         <SwapText>{saving ? 'Сохраняю…' : 'Сохранить результат'}</SwapText>
         {outcome && !saving && <kbd className="call-key call-key--on">↵</kbd>}
-      </button>
+      </CrmButton>
     </div>
   )
 }

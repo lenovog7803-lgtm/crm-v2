@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import ModalScrim from './ModalScrim'
 import GlassDialog from './GlassDialog'
 import { useState, useEffect } from 'react'
@@ -104,11 +105,11 @@ export default function Trash() {
           {items.length}
         </div>
         {items.length > 0 && (
-          <button
+          <CrmButton
             onClick={() => setPurgeOpen(true)} className="btn-ghost" style={{ color: 'var(--fg-c81923)' }}
           >
             Очистить корзину
-          </button>
+          </CrmButton>
         )}
       </div>
 
@@ -132,15 +133,15 @@ export default function Trash() {
               style={{ width: '100%', padding: '11px 14px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--fill)', fontSize: 14, color: 'var(--ink)', boxSizing: 'border-box', marginBottom: 22 }}
             />
             <div style={{ display: 'flex', gap: 10 }}>
-              <button onClick={() => { setPurgeOpen(false); setPurgeWord('') }} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
+              <CrmButton onClick={() => { setPurgeOpen(false); setPurgeWord('') }} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
                 Отмена
-              </button>
-              <button
+              </CrmButton>
+              <CrmButton
                 onClick={handlePurge}
                 disabled={purging || purgeWord.trim().toUpperCase() !== 'УДАЛИТЬ'} className="btn-primary" style={{ flex: 2, background: purgeWord.trim().toUpperCase() === 'УДАЛИТЬ' ? 'var(--fg-c81923)' : 'var(--text-quaternary)', boxShadow: 'none', justifyContent: 'center' }}
               >
                 {purging ? 'Удаляю…' : 'Удалить навсегда'}
-              </button>
+              </CrmButton>
             </div>
           </GlassDialog>
         </ModalScrim>
@@ -191,14 +192,14 @@ export default function Trash() {
               }}>
                 {days === 0 ? 'Сегодня удалится' : `${days} дн.`}
               </div>
-              <button
+              <CrmButton
                 onClick={() => handleRestore(item)}
                 disabled={restoring === item.id} className="btn-ghost" style={{ color: 'var(--fg-1366f0)', flexShrink: 0 }}
                 onPointerEnter={mouseOnly(e => e.currentTarget.style.background = 'rgba(var(--rgb-19-102-240), 0.12)')}
                 onPointerLeave={mouseOnly(e => e.currentTarget.style.background = 'rgba(var(--rgb-19-102-240), 0.06)')}
               >
                 {restoring === item.id ? '...' : 'Восстановить'}
-              </button>
+              </CrmButton>
             </div>
           )
         })}

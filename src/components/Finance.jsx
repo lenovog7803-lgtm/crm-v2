@@ -1,3 +1,5 @@
+import CrmButton from './CrmButton'
+import DocumentAction from './DocumentAction'
 import ModalScrim from './ModalScrim'
 import GlassDialog from './GlassDialog'
 import ReconciliationPreview from './ReconciliationPreview'
@@ -146,11 +148,18 @@ export default function Finance({ refreshKey, period = 'all' }) {
     setRecLoading(true)
     try {
       const result = await generateReconciliation(reconciliationRequest)
-      if (result?.doc_error) show('Акт сформирован без документа: ' + result.doc_error, { type: 'error' })
-      else if (result?.url) { window.open(result.url, '_blank'); show(`Акт сформирован: ${result.counterparty_name || recPartyName}`, { type: 'success' }) }
       refreshReconciliationHistory()
-    } catch (e) { console.error(e); show('Ошибка: ' + e.message, { type: 'error' }) }
-    setRecLoading(false)
+      if (result?.doc_error) throw new Error('Акт сформирован без документа: ' + result.doc_error)
+      if (!result?.url) throw new Error('Ссылка на акт не получена')
+      window.open(result.url, '_blank')
+      show(`Акт сформирован: ${result.counterparty_name || recPartyName}`, { type: 'success' })
+    } catch (e) {
+      console.error(e)
+      show(e.message, { type: 'error' })
+      throw e
+    } finally {
+      setRecLoading(false)
+    }
   }
 
   const handleAddPayment = async e => {
@@ -199,7 +208,7 @@ export default function Finance({ refreshKey, period = 'all' }) {
   if (loadError) return (
     <div className="card finance-load-error">
       <div role="alert">Не удалось загрузить финансовые данные</div>
-      <button type="button" className="btn-ghost" onClick={() => setRetry(value => value + 1)}>Повторить</button>
+      <CrmButton type="button" className="btn-ghost" onClick={() => setRetry(value => value + 1)}>Повторить</CrmButton>
     </div>
   )
 
@@ -236,12 +245,12 @@ export default function Finance({ refreshKey, period = 'all' }) {
             value={typeFilter}
             onChange={k => { setTypeFilter(k); setShowAll(false) }}
           />
-          <button aria-label={showAdd ? "Закрыть форму платежа" : "Добавить платёж"} aria-expanded={showAdd} onClick={() => setShowAdd(v => !v)} className="btn-icon" style={{ width: 32, height: 32, background: showAdd ? 'rgba(var(--rgb-200-25-35), 0.1)' : 'rgba(var(--rgb-19-102-240), 0.12)', color: showAdd ? 'var(--fg-c81923)' : 'var(--fg-1366f0)' }}>
+          <CrmButton aria-label={showAdd ? "Закрыть форму платежа" : "Добавить платёж"} aria-expanded={showAdd} onClick={() => setShowAdd(v => !v)} className="btn-icon" style={{ width: 32, height: 32, background: showAdd ? 'rgba(var(--rgb-200-25-35), 0.1)' : 'rgba(var(--rgb-19-102-240), 0.12)', color: showAdd ? 'var(--fg-c81923)' : 'var(--fg-1366f0)' }}>
             {showAdd
               ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             }
-          </button>
+          </CrmButton>
         </div>
 
         {/* Форма добавления платежа */}
@@ -283,8 +292,8 @@ export default function Finance({ refreshKey, period = 'all' }) {
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-              <button type="submit" disabled={addLoading} className="btn-primary">{addLoading ? 'Сохранение...' : 'Добавить платёж'}</button>
-              <button type="button" onClick={() => setShowAdd(false)} className="btn-ghost">Отмена</button>
+              <CrmButton type="submit" disabled={addLoading} className="btn-primary">{addLoading ? 'Сохранение...' : 'Добавить платёж'}</CrmButton>
+              <CrmButton type="button" onClick={() => setShowAdd(false)} className="btn-ghost">Отмена</CrmButton>
             </div>
           </form>
         )}
@@ -324,11 +333,11 @@ export default function Finance({ refreshKey, period = 'all' }) {
                 <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 14, color: p.kind === 'income' ? 'var(--fg-1e9e5a)' : 'var(--fg-1366f0)', flexShrink: 0 }}>
                   {p.kind === 'income' ? '+' : '-'}{(p.amount || 0).toLocaleString('ru-RU')} BYN
                 </div>
-                <button onClick={() => handleDeletePayment(p)} className="btn-icon" style={{ width: 28, height: 28, background: 'rgba(var(--rgb-200-25-35), 0.07)', color: 'var(--fg-c81923)', flexShrink: 0 }}>
+                <CrmButton onClick={() => handleDeletePayment(p)} className="btn-icon" style={{ width: 28, height: 28, background: 'rgba(var(--rgb-200-25-35), 0.07)', color: 'var(--fg-c81923)', flexShrink: 0 }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                     <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
                   </svg>
-                </button>
+                </CrmButton>
               </div>
             )
           })}
@@ -337,7 +346,7 @@ export default function Finance({ refreshKey, period = 'all' }) {
           )}
         </div>
         {filtered.length > PREVIEW && (
-          <button onClick={() => setShowAll(v => !v)} className="btn-ghost" style={{ width: '100%', marginTop: 10, color: 'var(--fg-1366f0)', justifyContent: 'center' }}>{showAll ? 'Свернуть' : `Показать все (${filtered.length})`}</button>
+          <CrmButton onClick={() => setShowAll(v => !v)} className="btn-ghost" style={{ width: '100%', marginTop: 10, color: 'var(--fg-1366f0)', justifyContent: 'center' }}>{showAll ? 'Свернуть' : `Показать все (${filtered.length})`}</CrmButton>
         )}
       </div>
 
@@ -405,9 +414,9 @@ export default function Finance({ refreshKey, period = 'all' }) {
                 placeholder={`Поиск: ${recType === 'client' ? 'клиент' : 'перевозчик'}...`}
               />
               {recPartyId && (
-                <button onClick={() => setShowLedger(true)} className="btn-icon" style={{ width: 26, height: 26, color: 'var(--fg-1366f0)', fontSize: 15, fontWeight: 700, marginLeft: 8 }} title={`Список платежей ${recType === 'client' ? 'клиента' : 'перевозчику'} для акта сверки`}>
+                <CrmButton onClick={() => setShowLedger(true)} className="btn-icon" style={{ width: 26, height: 26, color: 'var(--fg-1366f0)', fontSize: 15, fontWeight: 700, marginLeft: 8 }} title={`Список платежей ${recType === 'client' ? 'клиента' : 'перевозчику'} для акта сверки`}>
                   +
-                </button>
+                </CrmButton>
               )}
             </div>
           </div>
@@ -421,9 +430,11 @@ export default function Finance({ refreshKey, period = 'all' }) {
               <option value="all">Всё время</option>
             </Select>
           </div>
-          <button type="button" className="btn-ghost" style={{ height: 36 }} disabled={recLoading || !recPartyId}
-            onClick={() => setPreviewRequest(reconciliationRequest)}>Предпросмотр</button>
-          <button onClick={handleGenerateReconciliation} disabled={recLoading || !recPartyId} className="btn-primary" style={{ height: 36, opacity: recLoading ? 0.7 : 1 }}>{recLoading ? 'Генерация...' : 'Сформировать акт'}</button>
+          <CrmButton type="button" className="btn-ghost" style={{ height: 36 }} disabled={recLoading || !recPartyId}
+            onClick={() => setPreviewRequest(reconciliationRequest)}>Предпросмотр</CrmButton>
+          <DocumentAction onAction={handleGenerateReconciliation} disabled={!recPartyId} aria-label="Сформировать акт">
+            Сформировать акт
+          </DocumentAction>
         </div>
         {recHistory.length > 0 && (
           <div style={{ marginTop: 14 }}>
@@ -456,7 +467,7 @@ export default function Finance({ refreshKey, period = 'all' }) {
                   <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 17, color: 'var(--ink)' }}>Поступления от клиентов</div>
                   <div style={{ fontSize: 12, color: 'var(--text-tertiary)', marginTop: 2 }}>Итого: {totalIncome.toLocaleString('ru-RU')} BYN · {periodClientPaid.length} заявок</div>
                 </div>
-                <button data-dialog-dismiss aria-label="Закрыть" onClick={() => setShowInModal(false)} className="btn-icon" style={{ width: 32, height: 32, fontSize: 17 }}>×</button>
+                <CrmButton data-dialog-dismiss aria-label="Закрыть" onClick={() => setShowInModal(false)} className="btn-icon" style={{ width: 32, height: 32, fontSize: 17 }}>×</CrmButton>
               </div>
               {periodClientPaid.length === 0 ? (
                 <div style={{ textAlign: 'center', color: 'var(--text-tertiary)', padding: 40 }}>Нет оплаченных заявок</div>
@@ -497,7 +508,7 @@ export default function Finance({ refreshKey, period = 'all' }) {
                   <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 17, color: 'var(--ink)' }}>Оплачено перевозчикам</div>
                   <div style={{ fontSize: 12, color: 'var(--fg-e0473b)', fontWeight: 600, marginTop: 2 }}>Итого: -{totalExpense.toLocaleString('ru-RU')} BYN · {periodCarrierPaid.length} заявок</div>
                 </div>
-                <button data-dialog-dismiss aria-label="Закрыть" onClick={() => setShowOutModal(false)} className="btn-icon" style={{ width: 32, height: 32, fontSize: 17 }}>×</button>
+                <CrmButton data-dialog-dismiss aria-label="Закрыть" onClick={() => setShowOutModal(false)} className="btn-icon" style={{ width: 32, height: 32, fontSize: 17 }}>×</CrmButton>
               </div>
               {periodCarrierPaid.length === 0 ? (
                 <div style={{ textAlign: 'center', color: 'var(--text-tertiary)', padding: 40 }}>Нет оплаченных заявок</div>
@@ -640,21 +651,21 @@ function PPLedgerModal({ type, entityId, entityName, onClose }) {
             <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 17, color: 'var(--ink)' }}>{type === 'client' ? 'Платежи клиента' : 'Платежи перевозчику'}</div>
             <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>{entityName} · всего {total.toLocaleString('ru-RU')} Br</div>
           </div>
-          <button data-dialog-dismiss aria-label="Закрыть" onClick={onClose} className="btn-icon" style={{ width: 32, height: 32, fontSize: 17 }}>×</button>
+          <CrmButton data-dialog-dismiss aria-label="Закрыть" onClick={onClose} className="btn-icon" style={{ width: 32, height: 32, fontSize: 17 }}>×</CrmButton>
         </div>
 
         <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
           <input value={ppNumber} onChange={e => setPpNumber(e.target.value)} placeholder="№ ПП" style={{ width: 90, padding: '9px 10px', borderRadius: 10, border: '1px solid var(--line)', fontSize: 12 }} />
           <DateInput type="date" value={ppDate} onChange={e => setPpDate(e.target.value)} style={{ width: 130, padding: '9px 10px', borderRadius: 10, border: '1px solid var(--line)', fontSize: 12 }} />
           <input type="number" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Сумма" style={{ flex: 1, padding: '9px 10px', borderRadius: 10, border: '1px solid var(--line)', fontSize: 12 }} />
-          <button onClick={add} className="btn-icon" style={{ width: 34, height: 34, background: 'var(--bg-1366f0)', color: '#fff', fontSize: 17 }}>+</button>
+          <CrmButton onClick={add} className="btn-icon" style={{ width: 34, height: 34, background: 'var(--bg-1366f0)', color: '#fff', fontSize: 17 }}>+</CrmButton>
         </div>
 
         <div style={{ maxHeight: '45vh', overflowY: 'auto' }}>
           {loading ? (
             <p role="status">Загружаю платежи…</p>
           ) : loadError ? (
-            <div role="alert">Не удалось загрузить платежи. <button className="btn-ghost" onClick={load}>Повторить</button></div>
+            <div role="alert">Не удалось загрузить платежи. <CrmButton className="btn-ghost" onClick={load}>Повторить</CrmButton></div>
           ) : entries.length === 0 ? (
             <EmptyState compact title="Платежей пока нет" subtitle="Укажите номер и дату ПП при внесении оплаты в заявку" />
           ) : entries.map(e => (
@@ -671,7 +682,7 @@ function PPLedgerModal({ type, entityId, entityName, onClose }) {
                 {Number(e.amount).toLocaleString('ru-RU')} Br
               </div>
               {e.source !== 'order' && (
-                <button aria-label={`Удалить ПП № ${e.pp_number}`} onClick={() => remove(e.id)} className="btn-bare" style={{ color: 'var(--fg-e0473b)', fontSize: 15 }}>×</button>
+                <CrmButton aria-label={`Удалить ПП № ${e.pp_number}`} onClick={() => remove(e.id)} className="btn-bare" style={{ color: 'var(--fg-e0473b)', fontSize: 15 }}>×</CrmButton>
               )}
             </div>
           ))}

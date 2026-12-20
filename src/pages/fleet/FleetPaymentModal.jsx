@@ -1,3 +1,4 @@
+import CrmButton from '../../components/CrmButton'
 import ModalScrim from '../../components/ModalScrim'
 import GlassDialog from '../../components/GlassDialog'
 import { useState } from 'react'
@@ -62,10 +63,10 @@ export default function FleetPaymentModal({ order, onClose, onSaved }) {
         <DateInput type="date" value={payDate} onChange={e => setPayDate(e.target.value)} style={{ ...fieldStyle, marginBottom: 22 }} />
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-          <button onClick={confirm} disabled={saving} className="btn-primary" style={{ flex: 2, background: 'var(--bg-1e9e5a)', opacity: saving ? 0.6 : 1, boxShadow: 'none', justifyContent: 'center' }}>
+          <CrmButton data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton onClick={confirm} disabled={saving} className="btn-primary" style={{ flex: 2, background: 'var(--bg-1e9e5a)', opacity: saving ? 0.6 : 1, boxShadow: 'none', justifyContent: 'center' }}>
             <SwapText>{saving ? 'Сохраняю…' : 'Подтвердить оплату'}</SwapText>
-          </button>
+          </CrmButton>
         </div>
       </GlassDialog>
     </ModalScrim>

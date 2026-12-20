@@ -1,11 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 export function useIsMobile(breakpoint = 768) {
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= breakpoint)
+  const query = `(max-width: ${breakpoint}px)`
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia(query).matches)
   useEffect(() => {
-    const fn = () => setIsMobile(window.innerWidth <= breakpoint)
-    window.addEventListener('resize', fn)
-    return () => window.removeEventListener('resize', fn)
-  }, [breakpoint])
+    const media = window.matchMedia(query)
+    const update = () => setIsMobile(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [query])
   return isMobile
 }

@@ -1,3 +1,5 @@
+import Select from '../../components/Select'
+import CrmButton from '../../components/CrmButton'
 import { useRef, useState } from 'react'
 import { addManagedCommissionReceipt, voidManagedCommissionReceipt } from '../../api'
 import { iosConfirm } from '../../components/IOSAlert'
@@ -73,9 +75,9 @@ export default function ManagedCommissionReceipts({ order, commissionRate = 8, l
     <section className="managed-order-more" aria-label="Комиссия по заявке">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <strong>Моя комиссия · {commissionRate}%</strong>
-        {myLoad && <button type="button" className="btn-ghost" onClick={() => setOpen(v => !v)} disabled={busy}>
+        {myLoad && <CrmButton type="button" className="btn-ghost" onClick={() => setOpen(v => !v)} disabled={busy}>
           {open ? 'Свернуть' : '+ Отметить поступление'}
-        </button>}
+        </CrmButton>}
       </div>
       {myLoad && <p>Начислено: {formatMoney(expected / 100, rateCurrency)}{legacyRub
         ? ' · Рейс ранее отмечен общим платежом без разбивки'
@@ -85,21 +87,21 @@ export default function ManagedCommissionReceipts({ order, commissionRate = 8, l
       {open && <form onSubmit={save} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(112px, 1fr))', alignItems: 'end', gap: 8, marginBottom: 8 }}>
         <label>Сумма<input className="form-input" inputMode="decimal" required disabled={busy} value={form.amount}
           onChange={e => change('amount', e.target.value)} /></label>
-        <label>Валюта<select aria-label="Валюта" className="form-input" disabled={busy} value={form.currency}
-          onChange={e => change('currency', e.target.value)}>{managedCurrencies.map(c => <option key={c}>{c}</option>)}</select></label>
-        <label>Способ<select aria-label="Способ" className="form-input" disabled={busy} value={form.method}
-          onChange={e => change('method', e.target.value)}>{Object.entries(labels).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+        <label>Валюта<Select aria-label="Валюта" className="form-input" disabled={busy} value={form.currency}
+          onChange={e => change('currency', e.target.value)}>{managedCurrencies.map(c => <option key={c}>{c}</option>)}</Select></label>
+        <label>Способ<Select aria-label="Способ" className="form-input" disabled={busy} value={form.method}
+          onChange={e => change('method', e.target.value)}>{Object.entries(labels).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</Select></label>
         <label>Дата получения<input className="form-input" type="date" disabled={busy} required max={dayInMinsk()}
           value={form.received_date} onChange={e => change('received_date', e.target.value)} /></label>
         {form.currency !== rateCurrency && <small style={{ gridColumn: '1 / -1' }}>Запишется отдельно и не уменьшит остаток в {rateCurrency} без пересчёта.</small>}
-        <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Сохраняю…' : 'Сохранить'}</button>
+        <CrmButton type="submit" className="btn-primary" disabled={busy}>{busy ? 'Сохраняю…' : 'Сохранить'}</CrmButton>
       </form>}
       {error && <p className="managed-order-file-error" role="alert">{error}</p>}
       {receipts.length > 0 && <ul style={{ padding: 0, listStyle: 'none' }}>
         {receipts.map(r => <li key={r.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <time dateTime={r.received_date}>{r.received_date?.split('-').reverse().join('.')}</time>
           <span>{labels[r.method]} · {formatMoney(r.amount_minor / 100, r.currency)}</span>
-          <button type="button" className="btn-ghost" disabled={busy} onClick={() => voidReceipt(r)}>Отменить отметку</button>
+          <CrmButton type="button" className="btn-ghost" disabled={busy} onClick={() => voidReceipt(r)}>Отменить отметку</CrmButton>
         </li>)}
       </ul>}
     </section>

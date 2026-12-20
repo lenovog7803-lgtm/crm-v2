@@ -1,3 +1,4 @@
+import CrmButton from '../components/CrmButton'
 import { useState, useEffect, useMemo, Fragment } from 'react'
 import {
   getAllUsers, createManager, updateManager, deleteManager,
@@ -127,10 +128,10 @@ function UserDetailModal({ user, onClose, onSaved }) {
         {error && <div style={{ fontSize: 12, color: 'var(--fg-c81923)', textAlign: 'center' }}>{error}</div>}
 
         <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
-          <button onClick={onClose} className="btn-ghost" style={{ flex: 1, height: 44, justifyContent: 'center' }}>Отмена</button>
-          <button onClick={handleSave} disabled={saving} className="btn-primary" style={{ flex: 2, justifyContent: 'center', opacity: saving ? 0.7 : 1 }}>
+          <CrmButton onClick={onClose} className="btn-ghost" style={{ flex: 1, height: 44, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton onClick={handleSave} disabled={saving} className="btn-primary" style={{ flex: 2, justifyContent: 'center', opacity: saving ? 0.7 : 1 }}>
             <SwapText>{saving ? 'Сохранение…' : 'Сохранить'}</SwapText>
-          </button>
+          </CrmButton>
         </div>
       </div>
     </ModalOverlay>
@@ -219,9 +220,9 @@ function UsersTab() {
           <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-2b)', paddingLeft: 4, marginBottom: 5 }}>План звонков/день</div>
           <input type="number" style={inputStyle} value={form.daily_call_goal} onChange={e => set('daily_call_goal', e.target.value)} min={1} />
         </div>
-        <button type="submit" disabled={creating} className="btn-primary" style={{ height: 40, whiteSpace: 'nowrap' }}>
+        <CrmButton type="submit" disabled={creating} className="btn-primary" style={{ height: 40, whiteSpace: 'nowrap' }}>
           {creating ? 'Создаю…' : '+ Менеджер'}
-        </button>
+        </CrmButton>
       </form>
 
       <div className="card" style={{ padding: 0, overflow: 'auto' }}>
@@ -256,9 +257,9 @@ function UsersTab() {
                       }}>{ROLE_LABEL[m.role] || m.role}</span>
                     </td>
                     <td style={{ padding: '11px 14px', borderTop: '1px solid rgba(var(--ink-rgb), 0.05)' }} onClick={e => e.stopPropagation()}>
-                      <button onClick={() => toggleStatus(m)} className="btn-chip" style={{ border: 'none', background: m.status === 'suspended' ? 'rgba(var(--rgb-224-71-59), 0.1)' : 'rgba(var(--rgb-30-158-90), 0.1)', color: m.status === 'suspended' ? 'var(--fg-e0473b)' : 'var(--fg-1e9e5a)' }}>
+                      <CrmButton onClick={() => toggleStatus(m)} className="btn-chip" style={{ border: 'none', background: m.status === 'suspended' ? 'rgba(var(--rgb-224-71-59), 0.1)' : 'rgba(var(--rgb-30-158-90), 0.1)', color: m.status === 'suspended' ? 'var(--fg-e0473b)' : 'var(--fg-1e9e5a)' }}>
                         {m.status === 'suspended' ? 'Заблокирован' : 'Активен'}
-                      </button>
+                      </CrmButton>
                     </td>
                     <td style={{ padding: '11px 14px', borderTop: '1px solid rgba(var(--ink-rgb), 0.05)' }} onClick={e => e.stopPropagation()}>
                       <input
@@ -270,9 +271,9 @@ function UsersTab() {
                     </td>
                     <td style={{ padding: '11px 14px', borderTop: '1px solid rgba(var(--ink-rgb), 0.05)', textAlign: 'right' }} onClick={e => e.stopPropagation()}>
                       {isManager && (
-                        <button onClick={() => remove(m)} className="btn-ghost" style={{ color: 'var(--fg-c81923)' }}>
+                        <CrmButton onClick={() => remove(m)} className="btn-ghost" style={{ color: 'var(--fg-c81923)' }}>
                           Удалить
-                        </button>
+                        </CrmButton>
                       )}
                     </td>
                   </tr>
@@ -330,9 +331,9 @@ function SessionsTab() {
             <div>{relativeTime(s.last_activity)}</div>
             <div style={{ color: 'var(--text-tertiary)', marginTop: 2 }}>{s.activity_summary?.calls ?? 0} звонков · {s.activity_summary?.won ?? 0} в клиенты</div>
           </div>
-          <button onClick={() => logout(s)} className="btn-ghost" style={{ color: 'var(--fg-e0473b)', flexShrink: 0 }}>
+          <CrmButton onClick={() => logout(s)} className="btn-ghost" style={{ color: 'var(--fg-e0473b)', flexShrink: 0 }}>
             Завершить сессию
-          </button>
+          </CrmButton>
         </div>
       ))}
     </div>
@@ -387,7 +388,7 @@ function StatsTab() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="card" style={{ padding: '10px 12px', display: 'flex', gap: 6, width: 'fit-content' }}>
         {STAT_PERIODS.map(p => (
-          <button key={p.id} onClick={() => setPeriod(p.id)} className="btn-chip" style={{ border: 'none', background: period === p.id ? 'var(--chip-strong)' : 'rgba(var(--ink-rgb), 0.06)', color: period === p.id ? '#fff' : 'var(--text-secondary)' }}>{p.label}</button>
+          <CrmButton key={p.id} onClick={() => setPeriod(p.id)} className="btn-chip" style={{ border: 'none', background: period === p.id ? 'var(--chip-strong)' : 'rgba(var(--ink-rgb), 0.06)', color: period === p.id ? '#fff' : 'var(--text-secondary)' }}>{p.label}</CrmButton>
         ))}
       </div>
 
@@ -442,7 +443,7 @@ export default function Admin() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="card" style={{ padding: '12px 16px', display: 'flex', gap: 6 }}>
         {TABS.map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)} className="btn-chip" style={{ border: 'none', background: tab === t.id ? 'var(--chip-strong)' : 'rgba(var(--ink-rgb), 0.06)', color: tab === t.id ? '#fff' : 'var(--text-secondary)' }}>{t.label}</button>
+          <CrmButton key={t.id} onClick={() => setTab(t.id)} className="btn-chip" style={{ border: 'none', background: tab === t.id ? 'var(--chip-strong)' : 'rgba(var(--ink-rgb), 0.06)', color: tab === t.id ? '#fff' : 'var(--text-secondary)' }}>{t.label}</CrmButton>
         ))}
       </div>
 

@@ -7,7 +7,7 @@ export default function GradientBackground({ colors = ['#BFD6FF', '#ECE9F7', '#D
   return (
     <ShaderGradientCanvas
       style={{ position: 'absolute', inset: 0 }}
-      pixelDensity={1}            // фон размыт по смыслу — полная плотность пикселей только греет видеокарту
+      pixelDensity={0.75}            // фон размыт по смыслу — полная плотность пикселей только греет видеокарту
       fov={45}
       pointerEvents="none"
       lazyLoad={false}

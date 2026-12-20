@@ -1,0 +1,77 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@source "./liquid-glass";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+.managed-glass-button {
+  background: color-mix(in srgb, var(--surface) 90%, var(--ink));
+  border: 0;
+  color: var(--ink);
+}
+
+.managed-glass-button.managed-glass-accent {
+  background: #355a8b;
+  color: #fff;
+}
+
+:root[data-theme="dark"] .managed-glass-button.managed-glass-accent {
+  background: #3a526f;
+}
+
+.managed-glass-trip-status {
+  max-width: 100%;
+  background: transparent;
+}
+
+.managed-glass-trip-status [role="radio"] {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.managed-glass-trip-status [role="radio"]:focus-visible {
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.managed-glass-trip-status [role="radio"][aria-checked="true"] {
+  color: var(--ink);
+}
+
+.managed-glass-trip-status[data-glass-traveling] [role="radio"][aria-checked="true"] {
+  color: var(--text-secondary);
+}
+
+.managed-glass-status-highlight {
+  background: #dce7f3;
+}
+
+:root[data-theme="dark"] .managed-glass-status-highlight {
+  background: #39475a;
+}
+
+.managed-glass-file-card {
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+
+.managed-order-modal-actions .managed-glass-copy {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+.trip-report-row, .trip-report-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.trip-report-row { padding: 10px 0; border-bottom: 1px solid rgba(var(--ink-rgb), .09); }
+.trip-report-row .apple-select { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.trip-report-summary > span { flex: 1 1 95px; color: var(--text-secondary); }
+.trip-report-summary strong { display: block; color: var(--ink); font-size: 15px; }

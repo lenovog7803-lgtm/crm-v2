@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import { useDialogFocus } from './GlassDialog'
 import { useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -21,8 +22,8 @@ function Alert({ message, okLabel, cancelLabel, destructive, onDone }) {
         <div className="ios-alert-title">{title}</div>
         {body && <div className="ios-alert-body">{body}</div>}
         <div className="ios-alert-actions">
-          {cancelLabel && <button data-dialog-initial className="ios-alert-btn" onClick={() => finish(false)}>{cancelLabel}</button>}
-          <button data-dialog-initial={cancelLabel ? undefined : true} className={`ios-alert-btn ios-alert-btn--${destructive ? 'danger' : 'primary'}`} onClick={() => finish(true)}>{okLabel}</button>
+          {cancelLabel && <CrmButton data-dialog-initial className="ios-alert-btn" onClick={() => finish(false)}>{cancelLabel}</CrmButton>}
+          <CrmButton data-dialog-initial={cancelLabel ? undefined : true} className={`ios-alert-btn ios-alert-btn--${destructive ? 'danger' : 'primary'}`} onClick={() => finish(true)}>{okLabel}</CrmButton>
         </div>
       </div>
     </div>

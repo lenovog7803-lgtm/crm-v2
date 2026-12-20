@@ -1,4 +1,7 @@
 import { moneyGroup } from './managedMoney'
+import CrmButton from '../../components/CrmButton'
+import ManagedGlassButton from './ManagedGlassButton'
+import './managedGlass.css'
 import GlassDialog from '../../components/GlassDialog'
 import ModalScrim from '../../components/ModalScrim'
 import React, { useState, useEffect, useRef } from 'react'
@@ -154,17 +157,17 @@ function CreateManagedTripModal({ onClose, onCreated }) {
         </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
+          <CrmButton onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
             Отмена
-          </button>
-          <button
+          </CrmButton>
+          <CrmButton
             onClick={save}
             disabled={saving}
             className="btn-primary"
             style={{ flex: 2, justifyContent: 'center' }}
           >
             {saving ? 'Создаю…' : 'Создать рейс'}
-          </button>
+          </CrmButton>
         </div>
       </GlassDialog>
     </ModalScrim>
@@ -244,16 +247,16 @@ export default function ManagedTrips({ onOpenTrip }) {
             Диспетчеризация чужих фур · Комиссия · Учёт топлива
           </div>
         </div>
-        <button onClick={() => setShowCreate(true)} className="btn-primary" disabled={loadError || loading}>
+        <ManagedGlassButton onClick={() => setShowCreate(true)} accent pull disabled={loadError || loading}>
           + Новый рейс
-        </button>
+        </ManagedGlassButton>
       </div>
 
       {loading ? (
         <Loader padding={20} />
       ) : loadError ? (
         <div className="card" style={{ padding: 18 }} role="status">
-          Не удалось загрузить рейсы. <button className="btn-ghost" onClick={load}>Повторить</button>
+          Не удалось загрузить рейсы. <CrmButton className="btn-ghost" onClick={load}>Повторить</CrmButton>
         </div>
       ) : trips.length === 0 ? (
         <div className="card">

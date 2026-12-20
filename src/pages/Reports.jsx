@@ -1,3 +1,4 @@
+import CrmButton from '../components/CrmButton'
 import { useState, useEffect, useCallback } from 'react'
 import { getReports, runReport, runMorningBriefing, runTaskReminders } from '../api'
 import { useToast } from '../components/Toast'
@@ -218,7 +219,7 @@ function ReportRow({ r }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-      <button
+      <CrmButton
         onClick={() => setOpen(o => !o)} className="btn-bare" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 18px', textAlign: 'left' }}
       >
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, minWidth: 0, flexWrap: 'wrap' }}>
@@ -234,7 +235,7 @@ function ReportRow({ r }) {
             <polyline points="6 9 12 15 18 9" />
           </svg>
         </span>
-      </button>
+      </CrmButton>
       <AutoHeight open={open}><div style={{ borderTop: '1px solid var(--fill-2)' }}><ReportBody r={r} /></div></AutoHeight>
     </div>
   )
@@ -314,24 +315,24 @@ export default function Reports() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <h1 style={{ fontFamily: 'var(--font-sys)', fontSize: 20, fontWeight: 800, color: 'var(--ink)', margin: 0 }}>Отчёты</h1>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button
+          <CrmButton
             onClick={sendTaskReminders}
             disabled={taskRem} className="btn-ghost" style={{ opacity: taskRem ? 0.6 : 1, whiteSpace: 'nowrap' }}
           >
             {taskRem ? '…' : 'Напоминания по задачам'}
-          </button>
-          <button
+          </CrmButton>
+          <CrmButton
             onClick={sendMorning}
             disabled={morning} className="btn-ghost" style={{ opacity: morning ? 0.6 : 1, whiteSpace: 'nowrap' }}
           >
             {morning ? '…' : 'Утренняя сводка'}
-          </button>
-          <button
+          </CrmButton>
+          <CrmButton
             onClick={runNow}
             disabled={running} className="btn-primary" style={{ opacity: running ? 0.6 : 1, whiteSpace: 'nowrap' }}
           >
             {running ? '…' : 'Сформировать сейчас'}
-          </button>
+          </CrmButton>
         </div>
       </div>
 

@@ -1,3 +1,4 @@
+import CrmButton from '../../components/CrmButton'
 import ModalScrim from '../../components/ModalScrim'
 import GlassDialog from '../../components/GlassDialog'
 import { useState, useEffect } from 'react'
@@ -85,10 +86,10 @@ function CreateTripModal({ onClose, onCreated }) {
           <div style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>Машина и водитель подставятся в каждый заказ этого рейса — в самом заказе можно поменять.</div>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-          <button onClick={save} disabled={saving || !form.name.trim()} className="btn-primary" style={{ flex: 2, justifyContent: 'center' }}>
+          <CrmButton data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton onClick={save} disabled={saving || !form.name.trim()} className="btn-primary" style={{ flex: 2, justifyContent: 'center' }}>
             {saving ? 'Создаю…' : 'Создать рейс'}
-          </button>
+          </CrmButton>
         </div>
       </GlassDialog>
     </ModalScrim>
@@ -115,9 +116,9 @@ export default function FleetTrips({ onOpenTrip }) {
           <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 22, color: 'var(--ink)' }}>Рейсы</div>
           <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>Свой автопарк</div>
         </div>
-        <button onClick={() => setShowCreate(true)} className="btn-primary">
+        <CrmButton onClick={() => setShowCreate(true)} className="btn-primary">
           + Новый рейс
-        </button>
+        </CrmButton>
       </div>
 
       {loading ? (

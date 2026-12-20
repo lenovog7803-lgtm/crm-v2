@@ -1,4 +1,6 @@
 import { formatMoney, moneyGroup, orderCurrency, commissionReceipts } from './managedMoney'
+import TripReport from './TripReport'
+import CrmButton from '../../components/CrmButton'
 import GlassDialog from '../../components/GlassDialog'
 import ModalScrim from '../../components/ModalScrim'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
@@ -10,11 +12,12 @@ import { useToast } from '../../components/Toast'
 import { prepareOrderRecognition } from './recognizeOrderFile'
 import ManagedOrderDetailModal from './ManagedOrderDetailModal'
 import { ManagedOrderModal } from './ManagedOrderModal'
-import { SlidingTabs } from '../../components/SlidingTabs'
+import ManagedGlassButton from './ManagedGlassButton'
+import { GlassTabs } from './liquid-glass/glass-tabs'
+import './managedGlass.css'
 import { Loader } from '../../components/Loader'
 import { PillBtn } from '../fleet/fleetUi'
 import { iosConfirm } from '../../components/IOSAlert'
-import { mouseOnly } from '../../motion'
 
 const fieldStyle = {
   padding: '10px 12px',
@@ -128,10 +131,10 @@ function EditManagedTripModal({ trip, onClose, onSaved }) {
           </div>
 
           <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-            <button type="button" onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-            <button type="submit" disabled={saving || !form.name.trim()} className="btn-primary" style={{ flex: 2, justifyContent: 'center' }}>
+            <CrmButton type="button" onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+            <CrmButton type="submit" disabled={saving || !form.name.trim()} className="btn-primary" style={{ flex: 2, justifyContent: 'center' }}>
               {saving ? 'Сохраняю…' : 'Сохранить'}
-            </button>
+            </CrmButton>
           </div>
         </form>
       </GlassDialog>
@@ -193,10 +196,9 @@ function OrderLane({ direction, orders, onAdd, onOpen, dragFrom, onStart, onEnd,
         <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
           {backward ? 'Обратка' : 'Прямой рейс'} ({orders.length})
         </div>
-        <button type="button" onClick={() => onAdd(direction)} className="btn-ghost"
-          style={{ padding: '6px 12px', fontSize: 12, borderRadius: 8, color: 'var(--fg-1366f0)' }}>
+        <ManagedGlassButton size="sm" onClick={() => onAdd(direction)}>
           {backward ? '+ Заявка на обратку' : '+ Заявка на прямой'}
-        </button>
+        </ManagedGlassButton>
       </div>
       {orders.length ? orders.map(order => (
         <OrderCard key={order.id} order={order} onOpen={() => onOpen(order)}
@@ -242,7 +244,7 @@ export default function ManagedTripDetail({ tripId, onBack }) {
   if (loading) return <Loader padding={20} />
   if (!data) return (
     <div className="card" style={{ padding: 18 }} role="status">
-      Не удалось открыть рейс. <button className="btn-ghost" onClick={onBack}>К рейсам</button>
+      Не удалось открыть рейс. <CrmButton className="btn-ghost" onClick={onBack}>К рейсам</CrmButton>
     </div>
   )
 
@@ -369,6 +371,7 @@ export default function ManagedTripDetail({ tripId, onBack }) {
           </div>
         </div>
 
+        <TripReport key={tripId} trip={trip} orders={[...forward, ...backward]} />
         <PillBtn variant="edit" icon="edit" onClick={() => setEditingTrip(true)}>
           Настройки рейса
         </PillBtn>
@@ -379,14 +382,18 @@ export default function ManagedTripDetail({ tripId, onBack }) {
 
       {/* Переключатель статуса рейса («В работе» / «Закрыт») */}
       <div style={{ maxWidth: 260 }}>
-        <SlidingTabs
+        <GlassTabs
+          aria-label="Статус рейса"
           options={[
-            { key: 'active', label: 'В работе' },
-            { key: 'closed', label: 'Закрыт' },
+            { value: 'active', label: 'В работе' },
+            { value: 'closed', label: 'Закрыт' },
           ]}
           value={trip.status || 'active'}
-          onChange={handleStatusChange}
-          fontSize={12}
+          onValueChange={handleStatusChange}
+          size="md"
+          className="managed-glass-trip-status"
+          highlightClassName="managed-glass-status-highlight"
+          subtle
         />
       </div>
 

@@ -1,3 +1,4 @@
+import CrmButton from '../../components/CrmButton'
 import ModalScrim from '../../components/ModalScrim'
 import GlassDialog from '../../components/GlassDialog'
 import { useState, useEffect, useCallback } from 'react'
@@ -75,8 +76,8 @@ function ReconciliationModal({ clientId, clientName, onClose }) {
           <DateInput type="date" value={to} onChange={e => setTo(e.target.value)} style={{ ...fld, flex: 1 }} />
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-          <button onClick={build} disabled={busy} className="btn-primary" style={{ flex: 2, padding: 12 }}>{busy ? 'Готовлю…' : 'Сформировать'}</button>
+          <CrmButton data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton onClick={build} disabled={busy} className="btn-primary" style={{ flex: 2, padding: 12 }}>{busy ? 'Готовлю…' : 'Сформировать'}</CrmButton>
         </div>
       </GlassDialog>
     </ModalScrim>
@@ -109,7 +110,7 @@ function OrderRow({ order, onOpen, onReload }) {
           {order.trip_name || 'Рейс'}
           <span style={{ color: 'var(--text-tertiary)', fontWeight: 400 }}> · {order.direction === 'backward' ? 'обратка' : 'прямой'}</span>
         </div>
-        <button onClick={remove} title="Удалить" className="btn-x" style={{ fontSize: 14, flexShrink: 0 }}>✕</button>
+        <CrmButton onClick={remove} title="Удалить" className="btn-x" style={{ fontSize: 14, flexShrink: 0 }}>✕</CrmButton>
       </div>
       {(order.loading_address || order.unloading_address) && (
         <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 2 }}>{order.loading_address || '—'} → {order.unloading_address || '—'}</div>

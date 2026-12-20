@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import ModalScrim from './ModalScrim'
 import GlassDialog from './GlassDialog'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
@@ -114,11 +115,11 @@ export default function CommandPalette({ open, onClose, onOpenOrder, onOpenClien
             data-plain
           />
           {loading && <span role="status" className="search-dialog-loading">Поиск…</span>}
-          <button type="button" className="ios-sheet-close" aria-label="Закрыть" onClick={close}>
+          <CrmButton type="button" className="ios-sheet-close" aria-label="Закрыть" onClick={close}>
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
               <path d="m2.5 2.5 7 7m0-7-7 7" />
             </svg>
-          </button>
+          </CrmButton>
         </div>
 
         <div ref={listRef} style={{ overflowY: 'auto', borderTop: '1px solid rgba(var(--ink-rgb), 0.08)', padding: '6px 10px 10px' }}>

@@ -1,3 +1,4 @@
+import CrmButton from '../CrmButton'
 import { useState, useEffect } from 'react'
 import { getScripts, saveScripts } from '../../api'
 import { stageById } from '../../constants/leads'
@@ -41,7 +42,7 @@ export default function ScriptPanel({ stage, lead }) {
 
   if (collapsed) {
     return (
-      <button onClick={() => setCollapsed(false)} className="btn-ghost" style={{
+      <CrmButton onClick={() => setCollapsed(false)} className="btn-ghost" style={{
         border: 'none', cursor: 'pointer', width: '100%', minHeight: 36,
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
       }}>
@@ -49,7 +50,7 @@ export default function ScriptPanel({ stage, lead }) {
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="9 18 15 12 9 6" />
         </svg>
-      </button>
+      </CrmButton>
     )
   }
 
@@ -96,13 +97,13 @@ export default function ScriptPanel({ stage, lead }) {
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           {!editing && (
-            <button onClick={startEdit} title="Редактировать" aria-label="Редактировать" className="call-icon-btn">
+            <CrmButton onClick={startEdit} title="Редактировать" aria-label="Редактировать" className="call-icon-btn">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
-            </button>
+            </CrmButton>
           )}
-          <button onClick={() => setCollapsed(true)} title="Свернуть" aria-label="Свернуть" className="call-icon-btn">
+          <CrmButton onClick={() => setCollapsed(true)} title="Свернуть" aria-label="Свернуть" className="call-icon-btn">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
-          </button>
+          </CrmButton>
         </div>
       </div>
 
@@ -114,8 +115,8 @@ export default function ScriptPanel({ stage, lead }) {
             style={{ width: '100%', minHeight: 260, padding: 12, borderRadius: 12, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'var(--fill)', fontFamily: 'var(--font-mono)', fontSize: 13, color: 'var(--ink)', resize: 'vertical', boxSizing: 'border-box', whiteSpace: 'pre-wrap' }}
           />
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => setEditing(false)} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-            <button onClick={save} disabled={saving} className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}><SwapText>{saving ? 'Сохраняю…' : 'Сохранить'}</SwapText></button>
+            <CrmButton onClick={() => setEditing(false)} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+            <CrmButton onClick={save} disabled={saving} className="btn-primary" style={{ flex: 1, justifyContent: 'center' }}><SwapText>{saving ? 'Сохраняю…' : 'Сохранить'}</SwapText></CrmButton>
           </div>
         </>
       ) : (

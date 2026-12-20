@@ -1,3 +1,5 @@
+import Select from '../../components/Select'
+import CrmButton from '../../components/CrmButton'
 import GlassDialog from '../../components/GlassDialog'
 import ModalScrim from '../../components/ModalScrim'
 import React, { useEffect, useRef, useState } from 'react'
@@ -270,7 +272,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
           </div>
 
           <div style={{ display: 'flex', gap: 8 }}>
-            <button
+            <CrmButton
               type="button"
               className="btn-ghost"
               onClick={() => setParseOpen(!parseOpen)}
@@ -281,7 +283,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
               }}
             >
               Автозаполнение
-            </button>
+            </CrmButton>
           </div>
         </div>
 
@@ -300,10 +302,10 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
                 event.target.value = ''
                 if (file) processFile(file)
               }} />
-            <button type="button" className="btn-ghost" disabled={parsing}
+            <CrmButton type="button" className="btn-ghost" disabled={parsing}
               onClick={() => fileInput.current?.click()} style={{ marginBottom: 8 }}>
               {parsing ? `Распознаю файл${progress === null ? '…' : ` · ${progress}%`}` : 'Выбрать PDF или фото'}
-            </button>
+            </CrmButton>
             {!parsing && <span style={{ fontSize: 12, marginInlineStart: 8, color: 'var(--text-secondary)' }}>
               или перетащите файл в это окно
             </span>}
@@ -325,7 +327,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
                 {parseSuccessMsg}
               </span>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button
+                <CrmButton
                   type="button"
                   className="btn-ghost"
                   disabled={parsing}
@@ -333,8 +335,8 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
                   style={{ padding: '6px 12px', fontSize: 12 }}
                 >
                   Скрыть
-                </button>
-                <button
+                </CrmButton>
+                <CrmButton
                   type="button"
                   className="btn-primary"
                   disabled={parsing || !rawText.trim()}
@@ -342,7 +344,7 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
                   style={{ padding: '6px 14px', fontSize: 12 }}
                 >
                   {parsing ? 'Распознаю…' : 'Заполнить из текста'}
-                </button>
+                </CrmButton>
               </div>
             </div>
           </div>
@@ -354,11 +356,11 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
               <small>Файл заявки</small>
               <strong>{sourceFile?.name || order.source_file.name}</strong>
             </div>
-            {sourceFile && <button type="button" className="btn-ghost" disabled={parsing || saving}
-              onClick={() => setSourceFile(null)}>Открепить</button>}
+            {sourceFile && <CrmButton type="button" className="btn-ghost" disabled={parsing || saving}
+              onClick={() => setSourceFile(null)}>Открепить</CrmButton>}
             {!sourceFile && order?.source_file && (
-              <button type="button" className="btn-ghost" disabled={parsing || saving}
-                onClick={recognizeSavedContacts}>Распознать контакты</button>
+              <CrmButton type="button" className="btn-ghost" disabled={parsing || saving}
+                onClick={recognizeSavedContacts}>Распознать контакты</CrmButton>
             )}
           </div>
         )}
@@ -549,12 +551,12 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
             </div>
 
             <Field label="Валюта фрахта">
-              <select required aria-label="Валюта фрахта" value={form.rate_currency}
+              <Select required aria-label="Валюта фрахта" value={form.rate_currency}
                 onChange={e => { currencyChosen.current = true; set('rate_currency', e.target.value) }} style={iStyle}>
                 {!form.rate_currency && <option value="">Выберите валюту</option>}
                 <option value="RUB">RUB · российские рубли</option>
                 <option value="BYN">BYN · белорусские рубли</option>
-              </select>
+              </Select>
             </Field>
             <div>
               <Field label="Сроки оплаты">
@@ -617,17 +619,17 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
 
           {/* Кнопки */}
           <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
-            <button type="button" onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
+            <CrmButton type="button" onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
               Отмена
-            </button>
-            <button
+            </CrmButton>
+            <CrmButton
               type="submit"
               disabled={saving || parsing || !form.route_from || !form.route_to}
               className="btn-primary"
               style={{ flex: 2, justifyContent: 'center' }}
             >
               {saving ? 'Сохраняю…' : (editing ? 'Сохранить изменения' : 'Добавить заявку')}
-            </button>
+            </CrmButton>
           </div>
         </form>
       </GlassDialog>

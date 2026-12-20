@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import { useState, useEffect } from 'react'
 import { getCarriers, getCarrierRouteActivity, deleteCarrier as apiDelete } from '../api'
 import { fmtDate, getGradient } from '../utils'
@@ -177,12 +178,12 @@ export default function Carriers({ onOpenCarrier, onAdd, refreshKey, search = ''
             ? <>Найдено <strong>{visible.length}</strong> из {carriers.length}</>
             : <>Всего перевозчиков <strong>{carriers.length}</strong></>}
         </div>
-        <button type="button" className="btn-icon carrier-add" aria-label="Добавить перевозчика"
+        <CrmButton type="button" className="btn-icon carrier-add" aria-label="Добавить перевозчика"
           title="Добавить перевозчика" onClick={onAdd}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-        </button>
+        </CrmButton>
       </div>
       {draft && (
         <ModalOverlay onClose={() => setDraft(null)} panelStyle={{ maxWidth: 420 }}>
@@ -196,9 +197,9 @@ export default function Carriers({ onOpenCarrier, onAdd, refreshKey, search = ''
               {SELECTS.map(([key, label, options]) => (
                 <label key={key}>
                   {label}
-                  <select value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })}>
+                  <Select aria-label={label} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })}>
                     {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-                  </select>
+                  </Select>
                 </label>
               ))}
             </div>
@@ -208,8 +209,8 @@ export default function Carriers({ onOpenCarrier, onAdd, refreshKey, search = ''
               С телефоном
             </label>
             <div className="carrier-filter-actions">
-              <button type="button" className="btn-ghost" onClick={() => setDraft({ ...EMPTY_FILTERS, area })}>Сбросить</button>
-              <button type="submit" className="btn-primary">Применить</button>
+              <CrmButton type="button" className="btn-ghost" onClick={() => setDraft({ ...EMPTY_FILTERS, area })}>Сбросить</CrmButton>
+              <CrmButton type="submit" className="btn-primary">Применить</CrmButton>
             </div>
           </form>
         </ModalOverlay>
@@ -217,7 +218,7 @@ export default function Carriers({ onOpenCarrier, onAdd, refreshKey, search = ''
       {historyError && (
         <div className="carrier-history-status" role="status">
           История рейсов не загрузилась.
-          <button type="button" className="btn-ghost" onClick={() => { setHistoryError(false); setHistoryRetry(n => n + 1) }}>Повторить</button>
+          <CrmButton type="button" className="btn-ghost" onClick={() => { setHistoryError(false); setHistoryRetry(n => n + 1) }}>Повторить</CrmButton>
         </div>
       )}
 

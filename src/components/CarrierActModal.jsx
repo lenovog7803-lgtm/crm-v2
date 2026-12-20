@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import ModalScrim from './ModalScrim'
 import GlassDialog from './GlassDialog'
 import { useState } from 'react'
@@ -68,15 +69,15 @@ export default function CarrierActModal({ initialValue, initialDate, onClose, on
         />
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
+          <CrmButton data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
             Отмена
-          </button>
-          <button
+          </CrmButton>
+          <CrmButton
             onClick={confirm}
             disabled={saving || !value.trim()} className="btn-primary" style={{ flex: 2, background: value.trim() ? 'var(--fg-1e9e5a)' : 'var(--text-quaternary)', boxShadow: 'none', justifyContent: 'center' }}
           >
             <SwapText>{saving ? 'Сохраняю…' : 'Подтвердить'}</SwapText>
-          </button>
+          </CrmButton>
         </div>
       </GlassDialog>
     </ModalScrim>

@@ -217,55 +217,78 @@ function isBankName(str) {
   return /банк|bank|сбер|беларусбанк|белагропромбанк|приорбанк|втб|мтбанк|альфа-банк|технобанк|в\s+банке|в\s+цбу|в\s+филиале/i.test(str)
 }
 
-// Парсер текста реквизитов (из письма, карточки предприятия, документа)
+// Labelled fields in pasted cards may be on the same line or below a heading.
+const REQUISITE_LABELS = /[ \t;,|]+((?:УНП|УНН|ИНН(?:\s*\/\s*КПП)?|КПП|IBAN|р\s*\/\s*с|к\s*\/\s*с|(?:расч[её]тный|корр(?:еспондентский)?\.?)\s+сч[её]т(?:\s*\(IBAN\))?|сч[её]т(?:\s*\(IBAN\))?|БИК(?:\s*(?:\/\s*(?:BIC|SWIFT)|банка|\((?:BIC|SWIFT)\)))?|BIC(?:\s*\/\s*SWIFT)?|SWIFT(?:\s*\/\s*BIC)?|(?:наименование\s+банка|банк(?:\s+получателя)?)|(?:юридический|юрид\.|юр\.|почтовый|почт\.)\s*адрес|директор|руководитель|основание|контактное\s+лицо|диспетчер|логист|менеджер|телефон(?:\s+водителя)?|тел\.|e-?mail|электронная\s+почта|авто|тягач|прицеп|полуприцеп|гос\.?\s*номер|водитель|паспорт|грузоподъ[её]мность|регионы(?:\s+работы)?)\s*[:=])/giu
+const IBAN_BY = /(?<![\p{L}\d])[BВ][YУ][ \t-]*\d[ \t-]*\d(?:[ \t-]*[A-ZАВЕКМНОРСТУХ\d]){4}(?:[ \t-]*\d){4}(?:[ \t-]*[A-ZАВЕКМНОРСТУХ\d]){16}(?![\p{L}\d])/iu
+const LATIN_LOOKALIKES = Object.fromEntries([...'АВЕКМНОРСТУХ'].map((letter, index) => [letter, 'ABEKMHOPCTYX'[index]]))
+const normalizeBankCode = value => value.toUpperCase().replace(/[АВЕКМНОРСТУХ]/g, letter => LATIN_LOOKALIKES[letter])
+const RU_ACCOUNT = /^(?:\d[ \t-]*){20}(?!\d)/
+const PHONE_NUMBER = /(?<!\d)(?:(?:\+?375|80)[ ()-]*\d{2}|(?:\+?7|8)[ ()-]*\d{3})[ ()-]*\d{3}[ ()-]*\d{2}[ ()-]*\d{2}(?!\d)/g
+
+function readRequisite(lines, label) {
+  const pattern = new RegExp(`^(?:${label.source})(?=$|[\\s:=№#–—-])[\\s:=№#–—-]*(.*)$`, 'i')
+  for (const [index, line] of lines.entries()) {
+    const match = line.match(pattern)
+    if (!match) continue
+    const next = lines[index + 1] || ''
+    const value = match[1] || (/^[^:=]{2,40}[:=]/.test(next) ? '' : next)
+    if (value) return value.trim()
+  }
+  return ''
+}
+
+function accountNumber(value) {
+  const match = value.match(RU_ACCOUNT)?.[0]
+  return match?.replace(/\D/g, '') || ''
+}
+
+function phoneNumbers(value) {
+  return [...value.matchAll(PHONE_NUMBER)].map(match => formatPhone(match[0]))
+}
+
+// Парсер текста реквизитов из письма или карточки предприятия.
 export function parseRequisites(raw, kind = 'client') {
   const res = {}
   if (!raw || typeof raw !== 'string') return res
 
-  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+  raw = raw.normalize('NFKC').replace(/\r\n?/g, '\n').replace(/[‐‑‒−]/g, '-').replace(REQUISITE_LABELS, '\n$1')
+  const lines = raw.split('\n').map(line => line.trim()).filter(Boolean)
+  const read = label => readRequisite(lines, label)
 
-  // 1. УНП / ИНН (9 цифр для РБ, 10 или 12 для РФ)
-  const unpLabel = raw.match(/(?:УНП|УНН|ИНН)[\s:№#]*([0-9]{9,12})/i)
-  if (unpLabel) {
-    res.unp = unpLabel[1]
-  } else {
-    const unpAlone = raw.match(/\b([1-7]\d{8})\b/)
-    if (unpAlone) res.unp = unpAlone[1]
-  }
+  const tax = read(/УНП|УНН|ИНН(?:\s*\/\s*КПП)?/).match(/^(\d{12}|\d{10}|\d{9})(?!\d)(?:\s*\/\s*(\d{9})(?!\d))?/)
+  const inn = read(/ИНН(?:\s*\/\s*КПП)?/).match(/^(\d{12}|\d{10})(?!\d)/)?.[1]
+  const standaloneTax = lines.find(line => /^[1-7]\d{8}$/.test(line))
+  if (tax || standaloneTax) res.unp = tax?.[1] || standaloneTax
+  if (inn) res.inn = inn
+  const kpp = read(/КПП/).match(/^\d{9}(?!\d)/)?.[0] || tax?.[2]
+  if (kpp) res.kpp = kpp
 
-  // 2. Расчетный счет (IBAN или 20 цифр)
-  const ibanMatch = raw.match(/(BY\d{2}\s*[A-Z]{4}\s*[\dA-Z\s]{16,24})/i) || raw.match(/\b(40[5-8]\d{17})\b/)
-  if (ibanMatch) {
-    const rawAcc = ibanMatch[1].replace(/\s+/g, '').toUpperCase()
-    res.account = formatIBAN(rawAcc)
-    const bankInfo = findBankByAccount(rawAcc)
-    if (bankInfo) {
-      res.bik = bankInfo.bik
-      res.bank = bankInfo.bank
-    }
-  }
+  const accountText = read(/(?:номер\s+)?расч[её]тного\s+сч[её]та|расч[её]тный\s+сч[её]т(?:\s*\(IBAN\))?|текущий\s+сч[её]т|р\s*\/\s*с|сч[её]т(?:\s*\(IBAN\))?|IBAN/)
+  const correspondent = read(/корр(?:еспондентский)?\.?\s*(?:сч[её]т|сч\.?)|к\s*\/\s*с/)
+  const corrAccount = accountNumber(correspondent)
+  if (corrAccount) res.corr_account = corrAccount
 
-  // 3. БИК (если не определен по счету)
-  if (!res.bik) {
-    const bikMatch = raw.match(/(?:БИК|BIC|SWIFT)[\s:№#]*([A-Z0-9]{8,11}|\d{9})/i)
-    if (bikMatch) {
-      res.bik = bikMatch[1].toUpperCase()
-      const bInfo = findBankByBik(res.bik)
-      if (bInfo && !res.bank) res.bank = bInfo.bank
-    }
-  }
+  const ibanText = accountText.match(IBAN_BY)?.[0] ||
+    lines.filter(line => !/^(?:корр|к\s*\/\s*с)/i.test(line)).join('\n').match(IBAN_BY)?.[0]
+  const iban = ibanText && normalizeBankCode(ibanText)
+  const numericAccount = accountNumber(accountText)
+    || raw.match(/(?<!\d)40[5-8]\d{17}(?!\d)/)?.[0]
+  if (iban || numericAccount) res.account = formatIBAN(iban || numericAccount)
 
-  // 4. Банк (если еще не определен)
-  if (!res.bank) {
-    const bankLine = lines.find(l => /(?:^|\s)(?:банк|в\s+банке|наименование\s+банка)[\s:–—]/i.test(l))
-    if (bankLine) {
-      const bClean = bankLine.replace(/^(?:банк|в\s+банке|наименование\s+банка)[\s:–—]*/i, '').trim()
-      if (bClean) res.bank = bClean
-    } else {
-      const bankMatch = raw.match(/(?:в\s+)?((?:ОАО|ЗАО|ПАО|АО|АКБ)?\s*[«"'][^»"'\n]*(?:банк|Bank)[^»"'\n]*[»"'])/i)
-      if (bankMatch) res.bank = bankMatch[1].trim()
-    }
-  }
+  const bikLabel = read(/БИК(?:\s*(?:банка|\/\s*(?:BIC|SWIFT)|\((?:BIC|SWIFT)\)))?|банковский\s+идентификационный\s+код/)
+    || read(/BIC(?:\s*\/\s*SWIFT)?|SWIFT(?:\s*\/\s*BIC)?/)
+  const numericBik = bikLabel.match(/^\d{9}(?![\p{L}\d])/u)?.[0]
+  const swift = normalizeBankCode(bikLabel).match(/^[A-Z\d]{4}[A-Z]{2}[A-Z\d]{2}(?:[A-Z\d]{3})?(?![\p{L}\d])/u)?.[0]
+  const accountBank = iban ? findBankByAccount(iban) : null
+  const explicitBank = numericBik || swift
+  const bankByBik = findBankByBik(explicitBank || bikLabel)
+  const bik = explicitBank || bankByBik?.bik || accountBank?.bik
+  if (bik) res.bik = bik
+
+  const bank = read(/наименование\s+банка|банк(?:\s+(?:получателя|перевозчика))?|в\s+банке/)
+    || lines.find(line => /^(?:ОАО|ЗАО|ПАО|АО|АКБ)?\s*[«"'][^»"']*(?:банк|bank)[^»"']*[»"']/i.test(line))
+  const bankName = bank || (explicitBank ? bankByBik?.bank : bankByBik?.bank || accountBank?.bank)
+  if (bankName) res.bank = bankName
 
   // 5. Название организации (Клиент / Перевозчик) - СТРОГО НЕ БАНК!
   for (const l of lines) {
@@ -308,9 +331,9 @@ export function parseRequisites(raw, kind = 'client') {
       }
 
       // Юрлица без кавычек: ООО Название
-      const orgPlain = l.match(/((?:ООО|ОАО|ЗАО|ЧУП|ЧПУП|УП|РУП|СООО|ОДО|ПАО|АО)\s+[А-Яа-яЁёA-Za-z0-9\-_]+)/i)
+      const orgPlain = l.match(/((?:ООО|ОАО|ЗАО|ЧУП|ЧПУП|УП|РУП|СООО|ОДО|ПАО|АО)\s+[А-Яа-яЁёA-Za-z0-9][А-Яа-яЁёA-Za-z0-9 .&\-_]*)/i)
       if (orgPlain && !isBankName(orgPlain[1])) {
-        res.name = orgPlain[1].trim()
+        res.name = orgPlain[1].split(/\s+(?:УНП|УНН|ИНН|КПП)\b/i)[0].trim()
         break
       }
     }
@@ -321,77 +344,51 @@ export function parseRequisites(raw, kind = 'client') {
     res.name = lines[0].trim()
   }
 
-  // 6. Директор / Руководитель
-  const dirMatch = raw.match(/(?:Директор|Ген(?:\.|еральный)?\s*директор|Руководитель)[\s:–—]*([А-Яа-яЁё\s\.]+?)(?:,|\n|действует|$)/i)
-  if (dirMatch) res.director = dirMatch[1].trim()
+  const director = read(/(?:ген(?:\.|еральный)?\s*)?директор|руководитель|фио\s+руководителя/)
+  if (director) res.director = director.split(/,|\s+действу[ею]т/i)[0].trim()
 
-  // 7. Основание
-  if (/свидетельств/i.test(raw)) res.basis = 'Свидетельства о гос. регистрации'
+  if (/доверенност/i.test(read(/основание|действует\s+на\s+основании/))) res.basis = 'Доверенности'
+  else if (/свидетельств/i.test(raw)) res.basis = 'Свидетельства о гос. регистрации'
   else if (/устав/i.test(raw)) res.basis = 'Устава'
 
-  // 8. Телефон (исключаем совпадения внутри номера расчетного счета!)
-  let rawNoAcc = raw
-  if (res.account) rawNoAcc = rawNoAcc.replace(res.account.replace(/\s+/g, ''), '')
-  if (ibanMatch) rawNoAcc = rawNoAcc.replace(ibanMatch[0], '')
+  const generalPhone = read(/контактный\s+телефон|тел(?:ефон|\.)?(?:\s+(?:офиса|компании|для\s+связи))?(?!\s+водителя)|моб(?:\.|ильный)?(?!\s+водителя)/)
+  const phoneText = lines.filter(line =>
+    !/(?:водител|паспорт|корреспондент|р\/с|к\/с|IBAN|БИК|КПП|ИНН|УНП)/i.test(line)
+  ).join('\n')
+  const labelledPhone = generalPhone.match(/^[+\d(][+\d ()-]{6,23}/)?.[0]
+  const phone = phoneNumbers(generalPhone)[0] || (labelledPhone && formatPhone(labelledPhone.trim())) || phoneNumbers(phoneText)[0]
+  if (phone) res.phone = phone
 
-  const phoneLabel = rawNoAcc.match(/(?:тел(?:ефон|\.)?|моб(?:\.|ильный)?|контактный\s*телефон)[\s:–—]*([+\d\s\-()]{7,25})/i)
-  if (phoneLabel) {
-    res.phone = formatPhone(phoneLabel[1].trim())
-  } else {
-    const phoneBY = rawNoAcc.match(/(?:\+375|80)[\s\-()]*\d{2}[\s\-()]*\d{3}[\s\-()]*\d{2}[\s\-()]*\d{2}/)
-    const phoneRU = rawNoAcc.match(/(?:\+7|8)[\s\-()]*[1-9]\d{2}[\s\-()]*\d{3}[\s\-()]*\d{2}[\s\-()]*\d{2}/)
-    if (phoneBY) res.phone = formatPhone(phoneBY[0].trim())
-    else if (phoneRU) res.phone = formatPhone(phoneRU[0].trim())
-  }
+  const email = raw.match(/[a-z\d._%+-]+@[a-z\d.-]+\.[a-z]{2,}/i)?.[0]
+  if (email) res.email = email
 
-  // 9. Email
-  const mailMatch = raw.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/)
-  if (mailMatch) res.email = mailMatch[1]
-
-  // 10. Юридический и почтовый адреса (строго без путаницы с УНП или р/с)
-  for (const l of lines) {
-    if (/^(?:Юр(?:\.|идический)?\s*адрес|Адрес(?:\s*местонахождения)?)[\s:–—]/i.test(l)) {
-      res.legal_address = l.replace(/^(?:Юр(?:\.|идический)?\s*адрес|Адрес(?:\s*местонахождения)?)[\s:–—]*/i, '').trim()
-    } else if (/^Почт(?:\.|овый)?\s*адрес[\s:–—]/i.test(l)) {
-      res.postal_address = l.replace(/^Почт(?:\.|овый)?\s*адрес[\s:–—]*/i, '').trim()
-    }
-  }
+  const legalAddress = read(/(?:юридический|юрид\.|юр\.?|фактический)\s*адрес|адрес(?:\s+(?:местонахождения|регистрации))?/)
+  const postalAddress = read(/(?:почтовый|почт\.?)\s*адрес|адрес\s+для\s+корреспонденции/)
+  if (postalAddress) res.postal_address = postalAddress
+  if (legalAddress) res.legal_address = legalAddress
   if (!res.legal_address) {
-    const addrLine = lines.find(l => /(?:^|\s)(?:г\.\s*[А-Яа-яЁё]+|город\s+[А-Яа-яЁё]+|г\s+[А-Яа-яЁё]+)[,\s]+(?:ул\.|улица|пр\.|проспект|пер\.|тракт)/i.test(l))
-    if (addrLine && !isBankName(addrLine)) res.legal_address = addrLine.trim()
+    const addressLine = lines.find(line => line !== postalAddress && !/^(?:почт|банк)/i.test(line)
+      && /(?:^|\s)(?:г\.\s*[А-Яа-яЁё]+|город\s+[А-Яа-яЁё]+|г\s+[А-Яа-яЁё]+)[,\s]+(?:ул\.|улица|пр\.|проспект|пер\.|тракт)/i.test(line))
+    if (addressLine && !isBankName(addressLine)) res.legal_address = addressLine.trim()
   }
 
   // 11. Для перевозчика (контактное лицо, ТС, прицеп, водитель, паспорт, телефон)
   if (kind === 'carrier') {
-    // Контактное лицо (менеджер, диспетчер, логист)
-    const contactLine = lines.find(l => /(?:контактное\s*лицо|контакт|менеджер|диспетчер|логист)[\s:–—]/i.test(l))
-    if (contactLine) {
-      let cp = contactLine.replace(/^(?:контактное\s*лицо|контакт|менеджер|диспетчер|логист)[\s:–—]*/i, '').trim()
-      cp = cp.split(/(?:,|\s*\+|тел|моб|\d{7,})/i)[0].trim()
-      if (cp) res.contact_person = cp
-      const cPhone = contactLine.match(/([+\d\s\-()]{7,25})/)
-      if (cPhone) res.contact_phone = formatPhone(cPhone[1].trim())
-    }
-    if (!res.contact_person && res.director) {
-      res.contact_person = res.director
-    }
+    const contact = read(/контактное\s*лицо|контакт|менеджер|диспетчер|логист/)
+    const contactName = contact.split(/,|\s(?:тел(?:ефон|\.)?|моб\.?|[+(]?\d)/i)[0].trim()
+    if (contactName) res.contact_person = contactName
+    else if (res.director) res.contact_person = res.director
+    const contactPhone = phoneNumbers(contact)[0]
+    if (contactPhone) res.contact_phone = contactPhone
 
-    // Водитель (ФИО)
-    let driverName = ''
-    let driverIndex = -1
-    for (let i = 0; i < lines.length; i++) {
-      const l = lines[i]
-      if (/^(?:водитель|фио\s*водителя)[\s:–—]/i.test(l)) {
-        let d = l.replace(/^(?:водитель|фио\s*водителя)[\s:–—]*/i, '').trim()
-        d = d.split(/(?:,|\s*\+|тел|моб|пасп|\d{7,})/i)[0].trim()
-        if (d) {
-          driverName = d
-          res.driver_name = d
-          driverIndex = i
-          break
-        }
-      }
-    }
+    const driverLabel = /^(?:водитель|фио\s*водителя)(?=$|[\s:–—-])/i
+    const driverText = read(/водитель|фио\s*водителя/)
+    const driverName = driverText.split(/,|\s(?:тел(?:ефон|\.)?|моб\.?|паспорт|[+(]?\d)/i)[0].trim()
+    const driverIndex = lines.findIndex(line => driverLabel.test(line))
+    if (driverName) res.driver_name = driverName
+
+    const regions = read(/регионы(?:\s+работы)?|география(?:\s+работы)?|направления(?:\s+работы)?/)
+    if (regions) res.regions = regions
 
     // Паспортные данные водителя и кем выдан
     let passportNum = ''
@@ -460,29 +457,23 @@ export function parseRequisites(raw, kind = 'client') {
     else if (/цистерн/i.test(raw)) baseType = 'Автоцистерна'
     else if (/самосвал/i.test(raw)) baseType = 'Самосвал'
 
-    // Грузоподъемность (т)
-    const tonsMatch = raw.match(/(?:^|\s|[^\d.,])(\d{1,2}(?:[.,]\d+)?)\s*(?:т|тонн|тн)(?:\s|[.,;]|\n|$)/i)
+    // Грузоподъёмность (т)
+    const tonsMatch = read(/грузоподъ[её]мность|тоннаж/).match(/^(\d{1,2}(?:[.,]\d+)?)(?!\d)/) || raw.match(/(?:^|\s|[^\d.,])(\d{1,2}(?:[.,]\d+)?)\s*(?:т|тонн|тн)(?:\s|[.,;]|\n|$)/i)
     if (tonsMatch) {
       res.capacity_tons = tonsMatch[1].replace(',', '.')
     }
 
-    // Телефон(ы) водителя (включая ру номер)
-    let driverPhones = []
+    const explicitDriverPhone = read(/тел(?:ефон|\.)?\s+водителя|мобильный\s+водителя/)
+    const nearbyDriverPhones = []
     if (driverIndex !== -1) {
-      for (let i = driverIndex; i < Math.min(lines.length, driverIndex + 6); i++) {
-        const l = lines[i]
-        const phones = l.match(/(?:\+375|80|\+7|8)[\s\-()]*\d{2,3}[\s\-()]*\d{3}[\s\-()]*\d{2}[\s\-()]*\d{2}/g)
-        if (phones) {
-          phones.forEach(p => {
-            const cleaned = p.trim()
-            if (!driverPhones.includes(cleaned)) driverPhones.push(cleaned)
-          })
-        } else if (/^\+?\d{11,12}$/.test(l.replace(/[\s\-()]/g, ''))) {
-          const cleaned = l.trim()
-          if (!driverPhones.includes(cleaned)) driverPhones.push(cleaned)
-        }
+      for (const line of lines.slice(driverIndex, driverIndex + 6)) {
+        if (/^(?:контакт|менеджер|диспетчер|логист|директор|банк|(?:e-?mail|электронная\s+почта))/i.test(line)) break
+        if (/^(?:паспорт|выдан|кем\s+выдан)/i.test(line)) continue
+        nearbyDriverPhones.push(...phoneNumbers(line))
       }
     }
+    const driverPhones = [...new Set([...phoneNumbers(explicitDriverPhone), ...nearbyDriverPhones])]
+    if (!contactPhone && contactName && driverPhones.includes(res.phone)) delete res.phone
 
     // Форматируем vehicle_type построчно точно по эталону:
     // Авто: [марка] / [прицеп]

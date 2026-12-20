@@ -1,3 +1,4 @@
+import CrmButton from '../../components/CrmButton'
 import { useState, useEffect } from 'react'
 import { createFleetOrder, updateFleetOrder, getFleetClients, getFleetVehicles, getFleetDrivers } from '../../api'
 import { useToast } from '../../components/Toast'
@@ -74,7 +75,7 @@ export function FleetOrderModal({ tripId, direction, order, trip, onClose, onSav
 
   const veh = vehicles.find(v => v.id === form.vehicle_id)
   const drv = drivers.find(d => d.id === form.driver_id)
-  const tcLine = [veh && vehLabel(veh), drv && drv.name, drv && (drv.phone_ru || drv.phone_by || drv.phone)].filter(Boolean).join(', ')
+  const tcLine = [veh && [veh.model, veh.plate || veh.plate_truck].filter(Boolean).join(' '), drv && drv.name, drv && (drv.phone_ru || drv.phone_by || drv.phone)].filter(Boolean).join(', ')
 
   const save = async () => {
     if (saving) return
@@ -143,10 +144,10 @@ export function FleetOrderModal({ tripId, direction, order, trip, onClose, onSav
         ))}
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn-ghost" onClick={onClose} style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-          <button className="btn-primary" onClick={save} disabled={saving} style={{ flex: 2, justifyContent: 'center' }}>
+          <CrmButton className="btn-ghost" onClick={onClose} style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton className="btn-primary" onClick={save} disabled={saving} style={{ flex: 2, justifyContent: 'center' }}>
             <SwapText>{saving ? 'Сохранение…' : editing ? 'Сохранить изменения' : 'Создать заявку →'}</SwapText>
-          </button>
+          </CrmButton>
         </div>
       </div>
     </ModalOverlay>

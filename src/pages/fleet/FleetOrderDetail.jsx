@@ -1,3 +1,5 @@
+import CrmButton from '../../components/CrmButton'
+import DocumentAction from '../../components/DocumentAction'
 import ModalScrim from '../../components/ModalScrim'
 import GlassDialog from '../../components/GlassDialog'
 import { useState, useEffect, useCallback } from 'react'
@@ -69,10 +71,10 @@ function StepModal({ title, fields, onClose, onConfirm }) {
           </div>
         ))}
         <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-          <button data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-          <button onClick={go} disabled={saving} className="btn-primary" style={{ flex: 2, background: 'var(--bg-1e9e5a)', opacity: saving ? 0.6 : 1, boxShadow: 'none', justifyContent: 'center' }}>
+          <CrmButton data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton onClick={go} disabled={saving} className="btn-primary" style={{ flex: 2, background: 'var(--bg-1e9e5a)', opacity: saving ? 0.6 : 1, boxShadow: 'none', justifyContent: 'center' }}>
             <SwapText>{saving ? 'Сохраняю…' : 'Подтвердить'}</SwapText>
-          </button>
+          </CrmButton>
         </div>
       </GlassDialog>
     </ModalScrim>
@@ -90,7 +92,7 @@ function InfoRow({ label, value }) {
 }
 
 // Строка документа справа — как в экспедировании (иконка + «+ Создать»/«Открыть»).
-function DocRow({ label, url, color, bg, busy, onClick }) {
+function DocRow({ label, url, color, bg, onClick }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, background: bg, borderRadius: 10, padding: '10px 12px', fontSize: 13, fontWeight: 500, color: url ? color : 'var(--text-3)', overflow: 'hidden' }}>
@@ -99,10 +101,9 @@ function DocRow({ label, url, color, bg, busy, onClick }) {
         </svg>
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
       </div>
-      <button onClick={onClick} disabled={busy} style={{
-        border: 'none', background: bg, color, borderRadius: 10, padding: '10px 14px',
-        fontSize: 13, fontWeight: 700, cursor: busy ? 'default' : 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
-      }}>{busy ? '…' : url ? 'Открыть' : '+ Создать'}</button>
+      {url
+        ? <CrmButton type="button" className="btn-ghost" onClick={onClick}>Открыть</CrmButton>
+        : <DocumentAction onAction={onClick} aria-label={`Создать: ${label}`}>Создать</DocumentAction>}
     </div>
   )
 }
@@ -171,7 +172,7 @@ function PaymentsCard({ order, cur, onReload, onFull }) {
           </span>
           <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <b style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink)' }}>{money(p.amount, cur === 'BYN' ? 'Br' : cur)}</b>
-            <button onClick={() => delPay(p.id)} className="btn-x" style={{ fontSize: 13 }}>✕</button>
+            <CrmButton onClick={() => delPay(p.id)} className="btn-x" style={{ fontSize: 13 }}>✕</CrmButton>
           </span>
         </div>
       ))}
@@ -189,15 +190,15 @@ function PaymentsCard({ order, cur, onReload, onFull }) {
             </label>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => setAdding(false)} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-            <button onClick={addPay} className="btn-primary" style={{ flex: 2, padding: 10, fontSize: 12 }}>Добавить платёж</button>
+            <CrmButton onClick={() => setAdding(false)} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+            <CrmButton onClick={addPay} className="btn-primary" style={{ flex: 2, padding: 10, fontSize: 12 }}>Добавить платёж</CrmButton>
           </div>
         </div>
       ) : (
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-          <button onClick={() => setAdding(true)} className="btn-ghost" style={{ flex: 1, color: 'var(--fg-1366f0)', justifyContent: 'center' }}>+ платёж</button>
+          <CrmButton onClick={() => setAdding(true)} className="btn-ghost" style={{ flex: 1, color: 'var(--fg-1366f0)', justifyContent: 'center' }}>+ платёж</CrmButton>
           {!order.paid && (
-            <button onClick={onFull} className="btn-ghost" style={{ flex: 1, color: 'var(--fg-1e9e5a)', justifyContent: 'center' }}>Оплачен полностью</button>
+            <CrmButton onClick={onFull} className="btn-ghost" style={{ flex: 1, color: 'var(--fg-1e9e5a)', justifyContent: 'center' }}>Оплачен полностью</CrmButton>
           )}
         </div>
       )}
@@ -226,7 +227,7 @@ function OrderComments({ orderId, comments, onReload }) {
         <div key={c.id} style={{ padding: '7px 0', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)', fontSize: 13, color: '#3A424E' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
             <span style={{ color: 'var(--text-tertiary)', fontSize: 11 }}>{c.author || '—'} · {fmtDate(c.created_at)}</span>
-            <button onClick={() => del(c.id)} className="btn-x" style={{ fontSize: 12 }}>✕</button>
+            <CrmButton onClick={() => del(c.id)} className="btn-x" style={{ fontSize: 12 }}>✕</CrmButton>
           </div>
           <div style={{ marginTop: 2, whiteSpace: 'pre-wrap' }}>{c.text}</div>
         </div>
@@ -234,7 +235,7 @@ function OrderComments({ orderId, comments, onReload }) {
       {list.length === 0 && <div style={{ fontSize: 12, color: 'var(--text-tertiary)', padding: '2px 0 10px' }}>Пока нет</div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
         <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} placeholder="Добавить комментарий…" style={{ ...iStyle }} />
-        <button onClick={add} className="btn-primary" style={{ padding: '8px 14px', fontSize: 12 }}>ОК</button>
+        <CrmButton onClick={add} className="btn-primary" style={{ padding: '8px 14px', fontSize: 12 }}>ОК</CrmButton>
       </div>
     </div>
   )
@@ -246,7 +247,6 @@ export default function FleetOrderDetail({ orderId, onBack }) {
   const [editing, setEditing] = useState(false)
   const [payModal, setPayModal] = useState(false)
   const [stepModal, setStepModal] = useState(null)
-  const [genBusy, setGenBusy] = useState('')
 
   const load = useCallback(() => getFleetOrder(orderId).then(setOrder).catch(e => show('Ошибка загрузки: ' + e.message, { type: 'error' })), [orderId, show])
   useEffect(() => { load() }, [load])
@@ -272,13 +272,15 @@ export default function FleetOrderDetail({ orderId, onBack }) {
     } catch (e) { show('Ошибка: ' + e.message, { type: 'error' }) }
   }
   const generate = async (kind) => {
-    setGenBusy(kind)
     try {
       const r = await generateFleetDoc(order.id, kind)
-      if (r?.url) { window.open(r.url, '_blank'); await load() }
-      else show('Документ создан, но ссылка не получена', { type: 'error' })
-    } catch (e) { show(e.message || 'Генерация ещё не настроена', { type: 'error' }) }
-    setGenBusy('')
+      if (!r?.url) throw new Error('Документ создан, но ссылка не получена')
+      window.open(r.url, '_blank')
+      await load()
+    } catch (e) {
+      show(e.message || 'Генерация ещё не настроена', { type: 'error' })
+      throw e
+    }
   }
 
   const route = `${order.loading_address || '—'} → ${order.unloading_address || '—'}`
@@ -411,7 +413,7 @@ export default function FleetOrderDetail({ orderId, onBack }) {
             </div>
             {ourContract ? (
               <DocRow label={order.doc_url_order ? 'Договор' : 'Заявка-договор'} url={order.doc_url_order}
-                color="var(--fg-1366f0)" bg="rgba(var(--rgb-19-102-240), 0.08)" busy={genBusy === 'order'}
+                color="var(--fg-1366f0)" bg="rgba(var(--rgb-19-102-240), 0.08)"
                 onClick={() => (order.doc_url_order ? window.open(order.doc_url_order, '_blank') : generate('order'))} />
             ) : (
               <div style={{ marginBottom: 8 }}>
@@ -422,7 +424,7 @@ export default function FleetOrderDetail({ orderId, onBack }) {
               </div>
             )}
             <DocRow label="Акт выполненных работ" url={order.doc_url_act}
-              color="var(--fg-1e9e5a)" bg="rgba(var(--rgb-30-158-90), 0.08)" busy={genBusy === 'act'}
+              color="var(--fg-1e9e5a)" bg="rgba(var(--rgb-30-158-90), 0.08)"
               onClick={() => (order.doc_url_act ? window.open(order.doc_url_act, '_blank') : generate('act'))} />
             <div style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 6 }}>Генерация подключится с реквизитами юрлица и шаблонами.</div>
           </div>

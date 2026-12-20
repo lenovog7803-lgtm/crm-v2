@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import ModalScrim from './ModalScrim'
 import GlassDialog from './GlassDialog'
 import { useState } from 'react'
@@ -241,13 +242,13 @@ export default function OrderPaymentModal({ order, side, onClose, onSaved, onBef
             <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-3)' }}>
               Платёжные поручения
             </div>
-            <button
+            <CrmButton
               onClick={addRow} className="btn-icon" style={{ width: 22, height: 22, color: 'var(--fg-1366f0)', fontSize: 14, fontWeight: 700 }}
               title="Добавить ещё один ПП"
               type="button"
             >
               +
-            </button>
+            </CrmButton>
           </div>
 
           {existingPayments.map(p => {
@@ -277,23 +278,23 @@ export default function OrderPaymentModal({ order, side, onClose, onSaved, onBef
                   style={{ flex: 1, padding: '9px 10px', borderRadius: 10, border: `1px solid ${dirty ? 'var(--fg-1366f0)' : 'var(--line)'}`, background: 'var(--surface)', fontSize: 12, color: 'var(--ink)', boxSizing: 'border-box', minWidth: 0 }}
                 />
                 {dirty && (
-                  <button
+                  <CrmButton
                     onClick={() => commitExisting(p)}
                     disabled={busy}
                     title="Сохранить изменения"
                     type="button" className="btn-bare" style={{ width: 24, height: 24, color: 'var(--fg-1e9e5a)', fontSize: 15, fontWeight: 700, flexShrink: 0 }}
                   >
                     ✓
-                  </button>
+                  </CrmButton>
                 )}
-                <button
+                <CrmButton
                   onClick={() => removeExisting(p.id)}
                   disabled={busy}
                   title="Удалить сохранённый платёж"
                   type="button" className="btn-bare" style={{ width: 24, height: 24, color: 'var(--fg-e0473b)', fontSize: 17, flexShrink: 0 }}
                 >
                   ×
-                </button>
+                </CrmButton>
               </div>
             )
           })}
@@ -319,13 +320,13 @@ export default function OrderPaymentModal({ order, side, onClose, onSaved, onBef
                 onChange={e => updateRow(p.id, 'amount', e.target.value === '' ? '' : Number(e.target.value))}
                 style={{ flex: 1, padding: '9px 10px', borderRadius: 10, border: '1px solid var(--line)', background: 'var(--fill)', fontSize: 12, color: 'var(--ink)', boxSizing: 'border-box', minWidth: 0 }}
               />
-              <button
+              <CrmButton
                 onClick={() => removeRow(p.id)}
                 title="Удалить платёж"
                 type="button" className="btn-bare" style={{ width: 24, height: 24, color: 'var(--fg-e0473b)', fontSize: 17, flexShrink: 0 }}
               >
                 ×
-              </button>
+              </CrmButton>
             </div>
           ))}
 
@@ -348,15 +349,15 @@ export default function OrderPaymentModal({ order, side, onClose, onSaved, onBef
         {error && <div style={{ fontSize: 12, color: 'var(--fg-c81923)', textAlign: 'center', marginBottom: 16 }}>{error}</div>}
 
         <div style={{ display: 'flex', gap: 10 }}>
-          <button data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
+          <CrmButton data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>
             Отмена
-          </button>
-          <button
+          </CrmButton>
+          <CrmButton
             onClick={save}
             disabled={saving} className="btn-primary" style={{ flex: 2, background: isCash || matches ? (isCarrier ? 'var(--fg-e0473b)' : 'var(--fg-1366f0)') : 'var(--fg-d97706)', color: '#FFFFFF', boxShadow: 'none', justifyContent: 'center' }}
           >
             <SwapText>{saving ? 'Сохраняю…' : isCash ? 'Подтвердить оплату наличными' : matches ? 'Подтвердить оплату' : 'Сохранить (суммы не совпадают)'}</SwapText>
-          </button>
+          </CrmButton>
         </div>
       </GlassDialog>
     </ModalScrim>

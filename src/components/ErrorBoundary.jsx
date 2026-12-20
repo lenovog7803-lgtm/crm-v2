@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import { Component } from 'react';
 
 const isModuleLoadError = error =>
@@ -28,7 +29,7 @@ export default class ErrorBoundary extends Component {
               ? 'Обновите CRM, чтобы заново загрузить файлы раздела.'
               : String(this.state.error?.message || this.state.error)}
           </div>
-          <button
+          <CrmButton
             onClick={() => {
               if (needsRefresh) {
                 if (this.props.onRefresh) this.props.onRefresh();
@@ -40,7 +41,7 @@ export default class ErrorBoundary extends Component {
             className="btn-primary"
           >
             {needsRefresh ? 'Обновить CRM' : 'Попробовать снова'}
-          </button>
+          </CrmButton>
         </div>
       );
     }

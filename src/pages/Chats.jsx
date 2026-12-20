@@ -1,3 +1,4 @@
+import CrmButton from '../components/CrmButton'
 import { useState, useEffect, useRef } from 'react'
 import { getMailboxes, getChats, getChat, replyChat, newChat, draftChat, downloadChatAttachment, startMailboxGoogle } from '../api'
 import { useToast } from '../components/Toast'
@@ -81,9 +82,9 @@ function Composer({ onSend, placeholder = 'Сообщение…', autoFocus, dr
         onInput={e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 260) + 'px' }}
         // как в мессенджере: Enter — отправить, Shift + Enter — новая строка
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }} />
-      <button className="composer-send" disabled={sending || !text.trim()} onClick={send} aria-label="Отправить" title="Отправить (Enter)">
+      <CrmButton className="composer-send" disabled={sending || !text.trim()} onClick={send} aria-label="Отправить" title="Отправить (Enter)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="19" x2="12" y2="5" /><polyline points="5 12 12 5 19 12" /></svg>
-      </button>
+      </CrmButton>
     </div>
     </>
   )
@@ -144,7 +145,7 @@ function ChatView({ mailboxId, chat, onBack, onSent }) {
     <div className="ios-widget" style={{ padding: 0, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden',
       height: onBack ? 'calc(100dvh - 150px)' : 'calc(100dvh - 190px)' }}>
       <div style={{ padding: '10px 14px', borderBottom: '0.5px solid rgba(var(--sep-rgb), 0.18)', display: 'flex', alignItems: 'center', gap: 10 }}>
-        {onBack && <button className="ios-sheet-close" onClick={onBack} aria-label="Назад" style={{ fontSize: 20 }}>‹</button>}
+        {onBack && <CrmButton className="ios-sheet-close" onClick={onBack} aria-label="Назад" style={{ fontSize: 20 }}>‹</CrmButton>}
         <Avatar name={name} email={addr} size={36} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 15, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
@@ -172,9 +173,9 @@ function ChatView({ mailboxId, chat, onBack, onSent }) {
                 {m.attachments?.length > 0 && (
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
                     {m.attachments.map(a => (
-                      <button key={a.index} onClick={() => download(m, a)} className="btn-chip" style={{ border: 'none', background: m.from_me ? 'rgba(255,255,255,0.2)' : 'rgba(var(--paper-rgb), 0.8)', color: m.from_me ? '#fff' : 'var(--fg-1366f0)' }}>
+                      <CrmButton key={a.index} onClick={() => download(m, a)} className="btn-chip" style={{ border: 'none', background: m.from_me ? 'rgba(255,255,255,0.2)' : 'rgba(var(--paper-rgb), 0.8)', color: m.from_me ? '#fff' : 'var(--fg-1366f0)' }}>
                         📎 {a.name} · {fmtSize(a.size)}
-                      </button>
+                      </CrmButton>
                     ))}
                   </div>
                 )}
@@ -210,7 +211,7 @@ function NewChat({ mailboxId, onBack, onSent }) {
     <div className="ios-widget" style={{ padding: 0, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden',
       height: onBack ? 'calc(100dvh - 150px)' : 'calc(100dvh - 190px)' }}>
       <div style={{ ...row, fontWeight: 700, fontSize: 15, fontFamily: 'var(--font-sys)' }}>
-        {onBack && <button className="ios-sheet-close" onClick={onBack} aria-label="Назад" style={{ fontSize: 20 }}>‹</button>}
+        {onBack && <CrmButton className="ios-sheet-close" onClick={onBack} aria-label="Назад" style={{ fontSize: 20 }}>‹</CrmButton>}
         Новое письмо
       </div>
       <label style={row}><span style={{ color: 'var(--text-3)', fontSize: 14 }}>Кому:</span>
@@ -364,7 +365,7 @@ export default function Chats() {
           ))}
         </div>
       )}
-      {!loading && next && <button className="btn-ghost" onClick={more} style={{ alignSelf: 'center' }}>Показать ещё</button>}
+      {!loading && next && <CrmButton className="btn-ghost" onClick={more} style={{ alignSelf: 'center' }}>Показать ещё</CrmButton>}
     </div>
   )
 

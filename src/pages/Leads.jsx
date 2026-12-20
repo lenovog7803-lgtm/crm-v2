@@ -1,3 +1,4 @@
+import CrmButton from '../components/CrmButton'
 import { useState, useEffect } from 'react'
 import { getIndustries } from '../api'
 import QueueView from '../components/leads/QueueView'
@@ -67,12 +68,12 @@ export default function Leads({ initialBatch = '', search = '', onClearSearch })
         <div className="leads-tools orders-filters">
           {(view === 'queue' || view === 'kanban') && industryFilter}
           {(view === 'queue' || view === 'list') && (
-            <button type="button" className={`btn-ghost lead-parser-toggle${batch ? ' is-on' : ''}`}
+            <CrmButton type="button" className={`btn-ghost lead-parser-toggle${batch ? ' is-on' : ''}`}
               aria-pressed={Boolean(batch)} onClick={toggleBatch}>
               {batch ? 'Все контакты' : 'Лиды парсера'}
-            </button>
+            </CrmButton>
           )}
-          <button onClick={() => setAdding(true)} className="btn-primary">Новый лид</button>
+          <CrmButton onClick={() => setAdding(true)} className="btn-primary">Новый лид</CrmButton>
         </div>
       </div>
 

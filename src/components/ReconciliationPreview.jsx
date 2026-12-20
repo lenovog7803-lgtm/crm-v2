@@ -1,3 +1,5 @@
+import CrmButton from './CrmButton'
+import DocumentAction from './DocumentAction'
 import { useEffect, useState } from 'react'
 import { generateReconciliation, previewReconciliation } from '../api'
 import GlassDialog from './GlassDialog'
@@ -66,13 +68,14 @@ export default function ReconciliationPreview({ request, onClose, onGenerated })
         setDocumentUrl(result.url)
         onGenerated()
       } else {
-        setError(result.doc_error || 'Не удалось создать документ.')
+        throw new Error(result.doc_error || 'Не удалось создать документ.')
       }
     } catch (failure) {
       let detail
       try { detail = JSON.parse(failure.message).detail } catch { /* Network error */ }
       if (typeof detail === 'string' && detail.includes('Обновите предпросмотр')) setStale(true)
-      setError(typeof detail === 'string' ? detail : 'Не удалось создать документ.')
+      setError(typeof detail === 'string' ? detail : failure.message || 'Не удалось создать документ.')
+      throw failure
     } finally {
       setSaving(false)
     }
@@ -88,7 +91,7 @@ export default function ReconciliationPreview({ request, onClose, onGenerated })
             <h2>Предпросмотр акта сверки</h2>
             {preview && <p className="act-preview-muted">{preview.counterparty_name} · {preview.period_label}</p>}
           </div>
-          <button type="button" className="btn-icon" data-dialog-dismiss aria-label="Закрыть" disabled={saving}>×</button>
+          <CrmButton type="button" className="btn-icon" data-dialog-dismiss aria-label="Закрыть" disabled={saving}>×</CrmButton>
         </header>
         {preview ? (
           <>
@@ -107,8 +110,8 @@ export default function ReconciliationPreview({ request, onClose, onGenerated })
         {error && <p role="alert" className="act-preview-error">{error}</p>}
         <footer className="act-preview-actions">
           {documentUrl ? <a className="btn-primary" href={documentUrl} target="_blank" rel="noopener noreferrer">Открыть документ</a>
-            : stale || (!preview && error) ? <button type="button" className="btn-ghost" onClick={reload}>Обновить предпросмотр</button>
-              : preview && <button type="button" className="btn-primary" disabled={saving} onClick={generate}>{saving ? 'Создаём документ…' : 'Сформировать акт'}</button>}
+            : stale || (!preview && error) ? <CrmButton type="button" className="btn-ghost" onClick={reload}>Обновить предпросмотр</CrmButton>
+              : preview && <DocumentAction onAction={generate} aria-label="Сформировать акт">Сформировать акт</DocumentAction>}
         </footer>
       </GlassDialog>
     </ModalScrim>

@@ -1,3 +1,4 @@
+import CrmButton from '../components/CrmButton'
 import { useState, useEffect, useRef } from 'react'
 import {
   getMailingState, startMailing, stopMailing, checkMailingInbox,
@@ -209,11 +210,11 @@ function Overview({ state, accounts, campaignId, reload, onGoSettings, onGoRepli
         {!state.configured && <p>Подключите почту, чтобы запустить рассылку.</p>}
         <div className="mailing-actions">
           {state.configured || state.running
-            ? <button className={state.running ? 'btn-ghost' : 'btn-primary'} onClick={toggle} disabled={busy}>
+            ? <CrmButton className={state.running ? 'btn-ghost' : 'btn-primary'} onClick={toggle} disabled={busy}>
                 {state.running ? 'Остановить' : 'Запустить рассылку'}
-              </button>
-            : <button className="btn-primary" onClick={onGoSettings}>Подключить почту</button>}
-          {state.configured && <button className="btn-ghost" onClick={checkInbox} disabled={busy}>Проверить входящие</button>}
+              </CrmButton>
+            : <CrmButton className="btn-primary" onClick={onGoSettings}>Подключить почту</CrmButton>}
+          {state.configured && <CrmButton className="btn-ghost" onClick={checkInbox} disabled={busy}>Проверить входящие</CrmButton>}
         </div>
       </section>
 
@@ -405,7 +406,7 @@ function MailThread({ contact: c, gmailHref, onBack, onPatch }) {
     <div className="ios-widget" style={{ padding: 0, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
       <div style={{ padding: '14px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.06)', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {onBack && <button className="ios-sheet-close" onClick={onBack} aria-label="Назад" style={{ fontSize: 20 }}>‹</button>}
+          {onBack && <CrmButton className="ios-sheet-close" onClick={onBack} aria-label="Назад" style={{ fontSize: 20 }}>‹</CrmButton>}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 17, color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.company || c.email}</div>
             <div style={{ fontSize: 12, color: 'var(--text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -415,10 +416,10 @@ function MailThread({ contact: c, gmailHref, onBack, onPatch }) {
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {RESOLVE.map(b => (
-            <button key={b.status} className="btn-ghost" disabled={busy} onClick={() => resolve(b.status)}
+            <CrmButton key={b.status} className="btn-ghost" disabled={busy} onClick={() => resolve(b.status)}
               style={c.status === b.status ? { background: b.color, color: '#fff', padding: '7px 14px' } : { color: b.color, padding: '7px 14px' }}>
               {b.label}
-            </button>
+            </CrmButton>
           ))}
           <a className="btn-ghost" href={gmailHref} target="_blank" rel="noreferrer" style={{ textDecoration: 'none', padding: '7px 14px' }}>Gmail ↗</a>
         </div>
@@ -438,9 +439,9 @@ function MailThread({ contact: c, gmailHref, onBack, onPatch }) {
               {m.attachments?.length > 0 && (
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
                   {m.attachments.map(a => (
-                    <button key={a.index} onClick={() => download(m, a)} className="btn-chip" style={{ border: 'none', background: m.from_me ? 'rgba(255,255,255,0.2)' : 'rgba(var(--paper-rgb), 0.8)', color: m.from_me ? '#fff' : 'var(--fg-1366f0)' }}>
+                    <CrmButton key={a.index} onClick={() => download(m, a)} className="btn-chip" style={{ border: 'none', background: m.from_me ? 'rgba(255,255,255,0.2)' : 'rgba(var(--paper-rgb), 0.8)', color: m.from_me ? '#fff' : 'var(--fg-1366f0)' }}>
                       📎 {a.name} · {fmtSize(a.size)}
-                    </button>
+                    </CrmButton>
                   ))}
                 </div>
               )}
@@ -455,12 +456,12 @@ function MailThread({ contact: c, gmailHref, onBack, onPatch }) {
         <textarea data-plain value={text} onChange={e => setText(e.target.value)} rows={1} placeholder="Ваш ответ…"
           onInput={e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 180) + 'px' }}
           onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send() }} />
-        <button className="composer-send" disabled={sending || !text.trim()} onClick={send}
+        <CrmButton className="composer-send" disabled={sending || !text.trim()} onClick={send}
           aria-label={sending ? 'Отправляю' : 'Отправить'} title={sentOk ? 'Отправлено' : 'Отправить (⌘ + Enter)'}>
           {sentOk
             ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
             : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="19" x2="12" y2="5" /><polyline points="5 12 12 5 19 12" /></svg>}
-        </button>
+        </CrmButton>
       </div>
     </div>
   )
@@ -558,9 +559,9 @@ function Contacts({ campaignId, campaignName, onChanged, groups = {}, loginFor, 
         <div style={{ flex: 1 }} />
         {campaignId ? (
           <>
-            <button className="btn-ghost" onClick={() => fileRef.current?.click()} disabled={busy}>Импорт xlsx</button>
+            <CrmButton className="btn-ghost" onClick={() => fileRef.current?.click()} disabled={busy}>Импорт xlsx</CrmButton>
             <input ref={fileRef} type="file" accept=".xlsx" onChange={onFile} style={{ display: 'none' }} />
-            <button className="btn-primary" onClick={() => setForm({ ...EMPTY_CONTACT })}>+ Контакт</button>
+            <CrmButton className="btn-primary" onClick={() => setForm({ ...EMPTY_CONTACT })}>+ Контакт</CrmButton>
           </>
         ) : (
           <span style={{ fontSize: 13, color: 'var(--text-3)' }}>Чтобы добавить контакты, выберите направление вверху</span>
@@ -582,8 +583,8 @@ function Contacts({ campaignId, campaignName, onChanged, groups = {}, loginFor, 
             </Select>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn-ghost" onClick={() => setForm(null)}>Отмена</button>
-            <button className="btn-primary" onClick={save} disabled={busy}>Сохранить</button>
+            <CrmButton className="btn-ghost" onClick={() => setForm(null)}>Отмена</CrmButton>
+            <CrmButton className="btn-primary" onClick={save} disabled={busy}>Сохранить</CrmButton>
           </div>
         </div>
       )}
@@ -628,7 +629,7 @@ function Contacts({ campaignId, campaignName, onChanged, groups = {}, loginFor, 
                   {c.first_sent || ''}{c.followup_sent ? ` · напом. ${c.followup_sent}` : ''}
                 </td>
                 <td style={{ padding: '10px 14px', textAlign: 'right' }}>
-                  <button onClick={() => remove(c)} title="Удалить" className="btn-x" style={{ fontSize: 14 }}>✕</button>
+                  <CrmButton onClick={() => remove(c)} title="Удалить" className="btn-x" style={{ fontSize: 14 }}>✕</CrmButton>
                 </td>
               </tr>
             ))}
@@ -727,9 +728,9 @@ function CampaignSettings({ campaign, mailboxes, onSaved, onDeleted }) {
               {mailboxes.map(m => {
                 const on = boxes.includes(m.id)
                 return (
-                  <button key={m.id} type="button" onClick={() => toggleBox(m.id)} aria-pressed={on} className="btn-chip" style={{ border: `1px solid ${on ? '#2563EB' : 'rgba(var(--ink-rgb), 0.12)'}`, background: on ? 'rgba(37,99,235,0.08)' : 'var(--surface)', color: on ? '#1D4ED8' : 'var(--text-secondary)' }}>
+                  <CrmButton key={m.id} type="button" onClick={() => toggleBox(m.id)} aria-pressed={on} className="btn-chip" style={{ border: `1px solid ${on ? '#2563EB' : 'rgba(var(--ink-rgb), 0.12)'}`, background: on ? 'rgba(37,99,235,0.08)' : 'var(--surface)', color: on ? '#1D4ED8' : 'var(--text-secondary)' }}>
                     {on ? '✓ ' : ''}{m.login || m.name || 'Почта'}
-                  </button>
+                  </CrmButton>
                 )
               })}
             </div>
@@ -772,10 +773,10 @@ function CampaignSettings({ campaign, mailboxes, onSaved, onDeleted }) {
           <br />Варианты слов: <code style={{ background: 'rgba(var(--ink-rgb), 0.05)', padding: '1px 5px', borderRadius: 6 }}>{'{Добрый день|Здравствуйте}'}</code> — в каждое письмо попадёт один вариант наугад, письма не одинаковые слово в слово, так меньше шансов попасть в спам. Нажимайте «Предпросмотр» несколько раз, чтобы увидеть разные варианты.
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button className="btn-ghost" onClick={() => doPreview()}>Предпросмотр</button>
-          <button className="btn-primary" onClick={save} disabled={busy}><SwapText>{busy ? 'Сохраняю…' : savedOk ? 'Сохранено ✓' : 'Сохранить'}</SwapText></button>
+          <CrmButton className="btn-ghost" onClick={() => doPreview()}>Предпросмотр</CrmButton>
+          <CrmButton className="btn-primary" onClick={save} disabled={busy}><SwapText>{busy ? 'Сохраняю…' : savedOk ? 'Сохранено ✓' : 'Сохранить'}</SwapText></CrmButton>
           <div style={{ flex: 1 }} />
-          <button className="btn-ghost" onClick={remove} style={{ color: 'var(--fg-e0473b)' }}>Удалить направление</button>
+          <CrmButton className="btn-ghost" onClick={remove} style={{ color: 'var(--fg-e0473b)' }}>Удалить направление</CrmButton>
         </div>
       </div>
 
@@ -785,9 +786,9 @@ function CampaignSettings({ campaign, mailboxes, onSaved, onDeleted }) {
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
             <span style={{ fontSize: 12, color: 'var(--text-3)' }}>Письмо с почты:</span>
             {mailboxes.filter(m => boxes.includes(m.id)).map(m => (
-              <button key={m.id} type="button" onClick={() => doPreview(m.id)} className="btn-chip" style={{ border: `1px solid ${pvBox === m.id ? '#2563EB' : 'rgba(var(--ink-rgb), 0.12)'}`, background: pvBox === m.id ? 'rgba(37,99,235,0.08)' : 'var(--surface)', color: pvBox === m.id ? '#1D4ED8' : 'var(--text-secondary)' }}>
+              <CrmButton key={m.id} type="button" onClick={() => doPreview(m.id)} className="btn-chip" style={{ border: `1px solid ${pvBox === m.id ? '#2563EB' : 'rgba(var(--ink-rgb), 0.12)'}`, background: pvBox === m.id ? 'rgba(37,99,235,0.08)' : 'var(--surface)', color: pvBox === m.id ? '#1D4ED8' : 'var(--text-secondary)' }}>
                 {m.login || m.name}
-              </button>
+              </CrmButton>
             ))}
           </div>
         )}
@@ -937,8 +938,8 @@ function MailboxSettings({ mailbox, onSaved, onDeleted }) {
                 )}
               </div>
               <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-                <button className="btn-ghost" onClick={connectGoogle}>{mailbox.gmail_connected ? 'Подключить другой Gmail' : 'Подключить Gmail'}</button>
-                {mailbox.gmail_connected && <button className="btn-ghost" onClick={disconnectGoogle}>Отключить</button>}
+                <CrmButton className="btn-ghost" onClick={connectGoogle}>{mailbox.gmail_connected ? 'Подключить другой Gmail' : 'Подключить Gmail'}</CrmButton>
+                {mailbox.gmail_connected && <CrmButton className="btn-ghost" onClick={disconnectGoogle}>Отключить</CrmButton>}
               </div>
             </div>
           )}
@@ -946,7 +947,7 @@ function MailboxSettings({ mailbox, onSaved, onDeleted }) {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 13, color: 'var(--text-3)' }}>Заполнить серверы:</span>
           {Object.entries(PRESETS).map(([name, p]) => (
-            <button key={name} className="btn-ghost" style={{ padding: '6px 12px' }} onClick={() => setS(prev => ({ ...prev, ...p }))}>{name}</button>
+            <CrmButton key={name} className="btn-ghost" style={{ padding: '6px 12px' }} onClick={() => setS(prev => ({ ...prev, ...p }))}>{name}</CrmButton>
           ))}
         </div>
         {FIELDS.map(([title, fs]) => (
@@ -982,16 +983,16 @@ function MailboxSettings({ mailbox, onSaved, onDeleted }) {
           {s.auto_limit && <><br />Разгон: лимит этого ящика растёт сам по дням отправки — 5 → 10 → 15 → 20 (не выше «Максимума»). Лимит общий на все направления этой почты. Возвратов больше 4% за неделю — темп вдвое ниже, больше 8% — направления этой почты остановятся сами, придёт сообщение в Telegram и задача.</>}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn-primary" onClick={save} disabled={busy}>Сохранить</button>
+          <CrmButton className="btn-primary" onClick={save} disabled={busy}>Сохранить</CrmButton>
           <div style={{ flex: 1 }} />
-          {mailbox.id !== 'main' && <button className="btn-ghost" onClick={remove} style={{ color: 'var(--fg-e0473b)' }}>Удалить ящик</button>}
+          {mailbox.id !== 'main' && <CrmButton className="btn-ghost" onClick={remove} style={{ color: 'var(--fg-e0473b)' }}>Удалить ящик</CrmButton>}
         </div>
       </div>
 
       <div className="ios-widget" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={sectionTitle}>Проверка</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <button className="btn-ghost" onClick={testConn} disabled={busy}>Проверить подключение</button>
+          <CrmButton className="btn-ghost" onClick={testConn} disabled={busy}>Проверить подключение</CrmButton>
           {conn && (
             <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               Отправка: <b style={{ color: conn.smtp === 'ok' ? 'var(--fg-0e9f6e)' : 'var(--fg-e0473b)' }}>{conn.smtp}</b>
@@ -1001,7 +1002,7 @@ function MailboxSettings({ mailbox, onSaved, onDeleted }) {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <input value={testTo} onChange={e => setTestTo(e.target.value)} placeholder="ваш email для пробного письма" style={{ ...inputStyle, width: 280 }} />
-          <button className="btn-ghost" onClick={testEmail} disabled={busy || !testTo}>Отправить пробное</button>
+          <CrmButton className="btn-ghost" onClick={testEmail} disabled={busy || !testTo}>Отправить пробное</CrmButton>
         </div>
       </div>
     </div>
@@ -1098,12 +1099,12 @@ function SupplierCard({ s, onChange, onRemove }) {
           placeholder="Телефон" style={{ ...inputStyle, width: 180 }} />
         <a className="btn-ghost" href={gmailLink('', s.email)} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>Переписка в Gmail ↗</a>
         <div style={{ flex: 1 }} />
-        <button onClick={onRemove} title="Убрать из списка" className="btn-x" style={{ fontSize: 14 }}>✕</button>
+        <CrmButton onClick={onRemove} title="Убрать из списка" className="btn-x" style={{ fontSize: 14 }}>✕</CrmButton>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <input value={note} onChange={e => setNote(e.target.value)} placeholder="Заметка: цена, условия, договорённости…"
           onKeyDown={e => { if (e.key === 'Enter' && note.trim()) { patch({ note }); setNote('') } }} style={inputStyle} />
-        <button className="btn-ghost" disabled={!note.trim()} onClick={() => { patch({ note }); setNote('') }}>Добавить</button>
+        <CrmButton className="btn-ghost" disabled={!note.trim()} onClick={() => { patch({ note }); setNote('') }}>Добавить</CrmButton>
       </div>
       {(s.notes || []).length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 220, overflowY: 'auto' }}>
@@ -1213,8 +1214,8 @@ function NewCampaignForm({ mailboxes, onCreated, onCancel }) {
         </Select>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button className="btn-ghost" onClick={onCancel}>Отмена</button>
-        <button className="btn-primary" onClick={create} disabled={busy || !f.name.trim()}>Создать</button>
+        <CrmButton className="btn-ghost" onClick={onCancel}>Отмена</CrmButton>
+        <CrmButton className="btn-primary" onClick={create} disabled={busy || !f.name.trim()}>Создать</CrmButton>
       </div>
     </div>
   )
@@ -1228,7 +1229,7 @@ function CampaignBar({ campaigns, value, onChange, onAdd }) {
         <option value="">Все направления</option>
         {campaigns.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
       </Select>
-      <button className="btn-ghost" onClick={onAdd}>Новое направление</button>
+      <CrmButton className="btn-ghost" onClick={onAdd}>Новое направление</CrmButton>
     </div>
   )
 }
@@ -1258,16 +1259,16 @@ export function ExpiredMailboxes({ mailboxes }) {
         <strong>Почта отключена</strong>
         <span>Отправка и проверка ответов с этих ящиков приостановлены.</span>
       </div>
-      <button type="button" className="btn-primary" aria-expanded={expanded}
+      <CrmButton type="button" className="btn-primary" aria-expanded={expanded}
         onClick={() => setExpanded(value => !value)}>
         Переподключить
-      </button>
+      </CrmButton>
       {expanded && (
         <div className="mailbox-notice-accounts">
           {expired.map(m => (
-            <button key={m.id} type="button" onClick={() => relogin(m)} className="btn-ghost" aria-label={`Войти в ${m.login || m.name}`}>
+            <CrmButton key={m.id} type="button" onClick={() => relogin(m)} className="btn-ghost" aria-label={`Войти в ${m.login || m.name}`}>
               {m.login || m.name}
-            </button>
+            </CrmButton>
           ))}
         </div>
       )}

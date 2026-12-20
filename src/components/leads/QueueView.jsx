@@ -1,3 +1,4 @@
+import CrmButton from '../CrmButton'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { getCallQueue, getLeadsAnalytics, claimLead } from '../../api'
 import { DAILY_GOAL } from '../../constants/leads'
@@ -160,8 +161,8 @@ export default function QueueView({ industry }) {
       </section>
         </details>
         {!loading && lead && <div className="order-detail-actions">
-          <button onClick={back} disabled={index === 0 || saving} className="btn-ghost order-detail-back">‹ Назад</button>
-          <button onClick={skip} disabled={saving} className="btn-ghost order-detail-edit">Пропустить</button>
+          <CrmButton onClick={back} disabled={index === 0 || saving} className="btn-ghost order-detail-back">‹ Назад</CrmButton>
+          <CrmButton onClick={skip} disabled={saving} className="btn-ghost order-detail-edit">Пропустить</CrmButton>
         </div>}
       </header>
 
@@ -182,7 +183,7 @@ export default function QueueView({ industry }) {
           {skippedCount > 0 ? <>
             <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 17, color: 'var(--ink)' }}>Очередь пройдена</div>
             <div style={{ fontSize: 13, color: 'var(--text-tertiary)', margin: '6px 0 16px' }}>Пропущено без звонка: {skippedCount}</div>
-            <button onClick={showSkipped} className="btn-primary">Вернуться к пропущенным</button>
+            <CrmButton onClick={showSkipped} className="btn-primary">Вернуться к пропущенным</CrmButton>
           </> : <>
             <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 17, color: 'var(--ink)' }}>Очередь пуста</div>
             <div style={{ fontSize: 13, color: 'var(--text-tertiary)', marginTop: 6 }}>Все звонки на сегодня обработаны</div>

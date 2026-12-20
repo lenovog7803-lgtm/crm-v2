@@ -55,14 +55,15 @@ async function req(path, options = {}, retries = 2) {
       if (attempt < retries && e.message !== 'Сессия истекла — войдите заново') {
         await sleep(2000 * (attempt + 1));
       } else {
-        throw e.name === 'TimeoutError' ? new Error('Сервер не отвечает — превышено время ожидания') : e;
+        if (e.name === 'TimeoutError') throw Object.assign(new Error('Сервер не отвечает — превышено время ожидания'), { name: e.name });
+        throw e;
       }
     }
   }
 }
 
 // Auth
-export const login = (login, password) => req('/auth/login', { method: 'POST', body: JSON.stringify({ login, password }) });
+export const login = (login, password) => req('/auth/login', { method: 'POST', body: JSON.stringify({ login, password }) }, 0);
 
 // Dashboard
 export const getDashboard = (period) => req(`/dashboard?period=${period || 'month'}`);

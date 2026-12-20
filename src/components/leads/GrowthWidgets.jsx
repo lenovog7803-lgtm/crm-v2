@@ -1,3 +1,4 @@
+import CrmButton from '../CrmButton'
 import { useEffect, useState } from 'react'
 import { completeLeadReactivation, getLeadPaidConversion, getLeadPriorities, getLeadReactivation, saveLeadQualification } from '../../api'
 import { Loader } from '../Loader'
@@ -22,7 +23,7 @@ const tel = phone => phone ? `tel:${phone.startsWith('+') ? '+' : ''}${phone.rep
 
 function LoadError({ text, retry }) {
   return <div className="lead-growth-state" role="alert">
-    <span>{text}</span><button type="button" onClick={retry} className="btn-ghost">Повторить</button>
+    <span>{text}</span><CrmButton type="button" onClick={retry} className="btn-ghost">Повторить</CrmButton>
   </div>
 }
 
@@ -67,15 +68,15 @@ export function DailyPriorities({ industry, revision, isAvailable, onOpen, disab
                     </div>
                     <p>{[!legalName && 'Юрназвание уточнить', lead.city, lead.phone || lead.email, lead.signal_text || lead.selection_reason].filter(Boolean).join(' · ')}</p>
                   </div>
-                  <button type="button" className="btn-ghost" disabled={disabled || activeId === lead.id}
-                    onClick={() => onOpen(lead)}>{activeId === lead.id ? 'Открыт' : 'Открыть'}</button>
+                  <CrmButton type="button" className="btn-ghost" disabled={disabled || activeId === lead.id}
+                    onClick={() => onOpen(lead)}>{activeId === lead.id ? 'Открыт' : 'Открыть'}</CrmButton>
                 </li>
               )
             })}
-          </ul>{leads.length > 3 && <button type="button" className="btn-ghost lead-growth-more"
+          </ul>{leads.length > 3 && <CrmButton type="button" className="btn-ghost lead-growth-more"
             aria-controls="lead-priority-results" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
             {expanded ? 'Свернуть список' : `Показать все ${leads.length}`}
-          </button>}</>}
+          </CrmButton>}</>}
   </section>
 }
 
@@ -141,7 +142,7 @@ export function LeadQualification({ lead }) {
           <div className="lead-growth-actions">
             <label className="lead-qualification-check"><input type="checkbox" checked={Boolean(form.quote_requested)}
               onChange={event => change('quote_requested', event.target.checked)} /> Клиент запросил ставку</label>
-            <button type="submit" className="btn-primary">{status === 'busy' ? 'Сохраняю…' : 'Сохранить'}</button>
+            <CrmButton type="submit" className="btn-primary">{status === 'busy' ? 'Сохраняю…' : 'Сохранить'}</CrmButton>
             {status === 'saved' && <span role="status">Сохранено</span>}
             {status === 'error' && <span role="alert">Сохранить не удалось. Попробуйте ещё раз.</span>}
           </div>
@@ -205,9 +206,9 @@ export function ReactivationView() {
               <div className="lead-reactivation-actions">
                 <div><strong>{money(client.margin_year)}</strong><small>маржа за 12 месяцев</small></div>
                 {client.phone && <a href={tel(client.phone)} className="btn-ghost">Позвонить</a>}
-                <button type="button" className="btn-ghost" disabled={Boolean(pending)} onClick={() => finish(client.task_id)}>
+                <CrmButton type="button" className="btn-ghost" disabled={Boolean(pending)} onClick={() => finish(client.task_id)}>
                   {pending === client.task_id ? 'Сохраняю…' : 'Отметить звонок'}
-                </button>
+                </CrmButton>
               </div>
             </li>)}
           </ul>}

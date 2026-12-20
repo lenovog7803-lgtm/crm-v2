@@ -1,3 +1,4 @@
+import CrmButton from '../CrmButton'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { getLeads, updateLead, claimLead, getAllUsers } from '../../api'
 import { saveCall, SAVE_ERROR } from './saveCall'
@@ -37,10 +38,10 @@ function LeadCard({ lead, users, ghost, lifted, onPointerDown, onClaim }) {
         {lead.assigned_to ? (
           <span className="lead-owner">{manager || 'Назначен менеджер'}</span>
         ) : (
-          <button
+          <CrmButton
             onPointerDown={e => e.stopPropagation()}
             onClick={e => { e.stopPropagation(); onClaim(lead.id) }} className="btn-ghost btn-sm" style={{ color: 'var(--fg-1366f0)' }}
-          >Взять</button>
+          >Взять</CrmButton>
         )}
         {lead.next_call && (
           <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 500, color: overdue ? 'var(--fg-e0473b)' : 'var(--text-tertiary)' }}>

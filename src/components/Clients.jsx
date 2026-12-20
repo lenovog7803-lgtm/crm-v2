@@ -1,3 +1,4 @@
+import CrmButton from './CrmButton'
 import { useState, useEffect } from 'react'
 import { getClients, deleteClient as apiDelete } from '../api'
 import { initials, getGradient } from '../utils'
@@ -53,12 +54,12 @@ export default function Clients({ onOpenClient, onAdd, refreshKey, search = '' }
           {search ? `Найдено: ${visible.length}` : `Всего клиентов: `}{!search && <span style={{ color: 'var(--fg-1366f0)' }}>{clients.length}</span>}
         </div>
         <div style={{ flex: 1 }} />
-        <button className="btn-primary" onClick={onAdd}>
+        <CrmButton className="btn-primary" onClick={onAdd}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
           Добавить клиента
-        </button>
+        </CrmButton>
       </div>
 
       {loading && (

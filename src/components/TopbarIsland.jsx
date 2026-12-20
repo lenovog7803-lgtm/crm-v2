@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { getGoals, getOrders, getFleetAnalytics, getFleetGoals, getManagedDashboard, getTasks, getLeads, getLeadsAnalytics, getKudirEntries, getMissingPP } from '../api'
 import { motion } from 'motion/react'
 import { prefersReducedMotion } from '../motion'
+import { dashboardFinancialOrders, unloadDay, summarizeDashboardMargin } from '../dashboardMargin'
 
 // Шапка как Dynamic Island: нажатие на пустое место шапки раскрывает её каплей вниз — сводка своей страницы.
 
@@ -34,12 +35,17 @@ function buildIsland(page, meta, goals, orders, now, extra = {}) {
   const g = goals || {}
   const plan = () => {
     const day = now.getDate(), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+    const dashboardOrders = extra.dashboardOrders?.length ? extra.dashboardOrders : orders
+    const dashboardMargin = page === 'dashboard' && dashboardOrders
+      ? summarizeDashboardMargin(dashboardFinancialOrders(dashboardOrders).filter(order => unloadDay(order).startsWith(month)))
+      : null
+    const averageMargin = dashboardMargin?.averageMargin ?? (page === 'dashboard' ? null : g.margin_fact)
     return {
       title: `${MON} — план месяца`, sub: goals ? `${pct(g.profit_fact, g.profit_goal)}% выполнено` : 'Загружаю…',
       stats: [
         { label: 'Прибыль', value: `${int(g.profit_fact)} Br`, sub: `из ${int(g.profit_goal)}`, bar: pct(g.profit_fact, g.profit_goal), color: 'var(--fg-1366f0)' },
         { label: 'Рейсы', value: int(g.trips_fact), sub: `из ${int(g.trips_goal)}`, bar: pct(g.trips_fact, g.trips_goal), color: 'var(--fg-7c3aed)' },
-        { label: 'Маржа на рейс', value: `${int(g.margin_fact)} Br`, sub: `цель ${int(g.margin_goal)}`, bar: pct(g.margin_fact, g.margin_goal), color: 'var(--fg-d97706)' },
+        { label: 'Маржа на рейс', value: averageMargin == null ? '—' : `${int(averageMargin)} Br`, sub: `цель ${int(g.margin_goal)}`, bar: pct(averageMargin, g.margin_goal), color: 'var(--fg-d97706)' },
         { label: 'Прогноз на месяц', value: `${int(g.profit_fact ? g.profit_fact / day * days : 0)} Br`, sub: 'по текущему темпу' },
       ],
     }
@@ -225,7 +231,7 @@ const STAT = {
 }
 const INTERACTIVE = 'button, a, input, select, textarea, [role="button"], [role="listbox"], .apple-select'
 
-export function TopbarExpand({ barRef, page, meta }) {
+export function TopbarExpand({ barRef, page, meta, dashboardOrders }) {
   const [mailing, setMailing] = useState(null)
   const [fleet, setFleet] = useState(null)
   const [managed, setManaged] = useState(null)
@@ -385,7 +391,7 @@ export function TopbarExpand({ barRef, page, meta }) {
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!rect) return null
-  const island = buildIsland(page, meta, goals, orders, now, { mailing, fleet, managed, tasks, leads, kudir })
+  const island = buildIsland(page, meta, goals, orders, now, { mailing, fleet, managed, tasks, leads, kudir, dashboardOrders })
   const reduce = prefersReducedMotion()
   const fullHeight = rect.height + bodyH
   return createPortal(

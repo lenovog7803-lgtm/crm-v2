@@ -1,3 +1,4 @@
+import FilterSheet from './FilterSheet'
 import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useIsMobile } from '../hooks/useIsMobile'
@@ -5,7 +6,7 @@ import { prefersReducedMotion } from '../motion'
 
 // Выпадающий список в стиле macOS. Заменяет <select> один в один: тот же value / onChange(e)
 // (e.target.value — строка, как у родного), те же <option> внутри.
-// Компьютер — своё стеклянное меню с галочкой; телефон — родной список iOS (колесо), только оформленный.
+// Компьютер — своё стеклянное меню с галочкой; телефон — общая шторка выбора.
 
 const textOf = (node) => Children.toArray(node).map(n => (typeof n === 'string' || typeof n === 'number') ? String(n) : (isValidElement(n) ? textOf(n.props.children) : '')).join('')
 
@@ -53,7 +54,7 @@ export default function Select({ value, onChange, onBlur, children, style, class
     const want = Math.min(320, options.length * 32 + 12)
     const below = window.innerHeight - r.bottom - 12
     const up = below < Math.min(want, 200) && r.top > below
-    const left = Math.min(r.left, window.innerWidth - Math.max(r.width, 180) - 8)
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 180) - 8))
     // меню вырастает из кнопки: точка роста — центр кнопки
     setPos({ left, ox: r.left + r.width / 2 - left, width: Math.max(r.width, 180), top: up ? undefined : r.bottom + 6, bottom: up ? window.innerHeight - r.top + 6 : undefined,
       maxH: Math.max(140, Math.min(320, up ? r.top - 12 : below)), origin: up ? 'bottom' : 'top' })
@@ -121,21 +122,10 @@ export default function Select({ value, onChange, onBlur, children, style, class
     }
   }
 
-  // Телефон: родной список iOS/Android — лучшее, что есть на тач-экране
-  if (isMobile && fit) {
-    return (
-      <span className={`apple-select-native select-fit ${className}`} style={style}>
-        <span className="apple-select-label">{triggerLabel ?? current.label}</span>
-        <select value={value} onChange={onChange} onBlur={onBlur} disabled={disabled} aria-label={current.label} {...rest}>{children}</select>
-      </span>
-    )
-  }
   if (isMobile) {
-    return (
-      <select value={value} onChange={onChange} onBlur={onBlur} disabled={disabled} className={`apple-select-native ${className}`} style={style} {...rest}>
-        {children}
-      </select>
-    )
+    return <MobileSelect title={rest['aria-label'] || (fit ? 'Фильтр' : 'Выберите вариант')}
+      label={triggerLabel ?? current.label} fit={fit} required={rest.required} onBlur={onBlur}
+      className={className} style={style} disabled={disabled} options={options} selected={current.value} onPick={fire} />
   }
 
   return (
@@ -148,7 +138,7 @@ export default function Select({ value, onChange, onBlur, children, style, class
       </button>
       {open && pos && createPortal(
         <div ref={menuRef} role="listbox" className="apple-select-menu" onKeyDown={onKeyDown}
-          style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.width, maxHeight: pos.maxH, transformOrigin: `${pos.ox}px ${pos.origin}` }}>
+          style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.width, maxWidth: `calc(100vw - ${pos.left + 8}px)`, maxHeight: pos.maxH, transformOrigin: `${pos.ox}px ${pos.origin}` }}>
           {options.map((o, i) => o.separator
             ? <div key={'sep' + i} className="apple-select-sep" />
             : (
@@ -164,4 +154,35 @@ export default function Select({ value, onChange, onBlur, children, style, class
       )}
     </>
   )
+}
+
+function MobileSelect({ label, className, style, disabled, fit, required, onBlur, ...props }) {
+  const [open, setOpen] = useState(false)
+  const changed = useRef(false)
+  const trigger = useRef(null)
+  const show = () => {
+    setOpen(true)
+  }
+  const dismiss = () => {
+    setOpen(false)
+    if (changed.current) {
+      changed.current = false
+      onBlur?.()
+    }
+  }
+  return <>
+    <button ref={trigger} type="button" className={`${fit ? 'orders-pill-btn' : 'apple-select mobile-choice'} ${className}${open ? ' is-open' : ''}`}
+      style={style} disabled={disabled} aria-haspopup="dialog" aria-expanded={open}
+      onClick={show}>
+      <span className="apple-select-label">{label}</span>
+      {!fit && <Chevrons />}
+    </button>
+    {required && <input className="choice-validity" required disabled={disabled} tabIndex={-1}
+      aria-label={props.title} value={props.selected || ''} onChange={() => {}}
+      onInvalid={event => { event.preventDefault(); trigger.current?.focus(); show() }} />}
+    {open && <FilterSheet {...props} onPick={value => {
+      changed.current = true
+      props.onPick(value)
+    }} onClose={dismiss} />}
+  </>
 }

@@ -1,3 +1,4 @@
+import CrmButton from '../components/CrmButton'
 import ModalScrim from '../components/ModalScrim'
 import GlassDialog from '../components/GlassDialog'
 import { useState, useEffect } from 'react'
@@ -91,13 +92,13 @@ function ImportPreviewModal({ preview, onClose, onConfirm, applying }) {
         </div>
 
         <div style={{ display: 'flex', gap: 10, marginTop: 18, flexShrink: 0 }}>
-          <button data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-          <button
+          <CrmButton data-dialog-dismiss onClick={onClose} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+          <CrmButton
             onClick={onConfirm}
             disabled={applying} className="btn-primary" style={{ flex: 2, justifyContent: 'center' }}
           >
             {applying ? 'Применяю…' : 'Применить изменения'}
-          </button>
+          </CrmButton>
         </div>
       </GlassDialog>
     </ModalScrim>
@@ -197,18 +198,18 @@ export default function Backups() {
         </div>
         {!forbidden && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxWidth: '100%' }}>
-            <button
+            <CrmButton
               onClick={doPreview}
               disabled={previewing} className="btn-ghost"
             >
               {previewing ? 'Проверяю…' : 'Импорт из Таблицы'}
-            </button>
-            <button
+            </CrmButton>
+            <CrmButton
               onClick={doCreate}
               disabled={creating} className="btn-ghost" style={{ color: 'var(--fg-1366f0)' }}
             >
               {creating ? 'Создаю…' : 'Создать сейчас'}
-            </button>
+            </CrmButton>
           </div>
         )}
       </div>
@@ -247,11 +248,11 @@ export default function Backups() {
               {b.counts && ` · ${Object.entries(b.counts).map(([k, v]) => `${k}: ${v}`).join(' · ')}`}
             </div>
           </div>
-          <button
+          <CrmButton
             onClick={() => setRestoreTarget(b)} className="btn-ghost" style={{ color: 'var(--fg-e0473b)', flexShrink: 0, marginLeft: 12 }}
           >
             Восстановить
-          </button>
+          </CrmButton>
         </div>
       ))}
 
@@ -274,13 +275,13 @@ export default function Backups() {
               style={{ width: '100%', padding: '11px 14px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--fill)', fontSize: 14, boxSizing: 'border-box', marginBottom: 18 }}
             />
             <div style={{ display: 'flex', gap: 10 }}>
-              <button data-dialog-dismiss onClick={() => setRestoreTarget(null)} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</button>
-              <button
+              <CrmButton data-dialog-dismiss onClick={() => setRestoreTarget(null)} className="btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Отмена</CrmButton>
+              <CrmButton
                 onClick={doRestore}
                 disabled={confirmWord.trim().toUpperCase() !== 'ВОССТАНОВИТЬ' || restoring} className="btn-primary" style={{ flex: 2, background: confirmWord.trim().toUpperCase() === 'ВОССТАНОВИТЬ' ? 'var(--fg-e0473b)' : 'var(--line)', color: confirmWord.trim().toUpperCase() === 'ВОССТАНОВИТЬ' ? '#FFFFFF' : 'var(--text-3)', boxShadow: 'none', justifyContent: 'center' }}
               >
                 {restoring ? 'Восстанавливаю…' : 'Подтвердить восстановление'}
-              </button>
+              </CrmButton>
             </div>
           </GlassDialog>
         </ModalScrim>

@@ -1,3 +1,4 @@
+import CrmButton from '../../components/CrmButton'
 import { useState, useEffect } from 'react'
 import { getFleetClients, deleteFleetClient } from '../../api'
 import { useToast } from '../../components/Toast'
@@ -37,9 +38,9 @@ export default function FleetClients({ onOpenClient }) {
           <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 22, color: 'var(--ink)' }}>Клиенты</div>
           <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>Свой автопарк · {clients.length}</div>
         </div>
-        <button onClick={() => setShowAdd(true)} className="btn-primary">
+        <CrmButton onClick={() => setShowAdd(true)} className="btn-primary">
           + Клиент
-        </button>
+        </CrmButton>
       </div>
 
       {loading ? (
@@ -57,7 +58,7 @@ export default function FleetClients({ onOpenClient }) {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <div style={{ fontFamily: 'var(--font-sys)', fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>{c.name}</div>
-                <button onClick={e => remove(e, c.id)} title="Удалить" className="btn-x" style={{ fontSize: 14 }}>✕</button>
+                <CrmButton onClick={e => remove(e, c.id)} title="Удалить" className="btn-x" style={{ fontSize: 14 }}>✕</CrmButton>
               </div>
               {(c.phone || c.contact_person) && (
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
