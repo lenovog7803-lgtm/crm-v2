@@ -1,3 +1,4 @@
+import { printPages } from '../clientPrint'
 import { GlassLayer } from '../pages/managed/liquid-glass/glass-layer'
 import DocumentAction from './DocumentAction'
 import CrmButton from './CrmButton'
@@ -535,20 +536,8 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
     try {
       const file = await clientPrintPdf(orderId)
       if (popup.closed || currentOrderId.current !== orderId) return
-      const url = URL.createObjectURL(file)
-      setTimeout(() => URL.revokeObjectURL(url), 300000)
-      if (isMobile) {
-        popup.location.replace(url)
-      } else {
-        const frame = popup.document.createElement('iframe')
-        frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0'
-        frame.onload = () => {
-          try { frame.contentWindow.print() } catch { /* PDF viewer has a print action */ }
-        }
-        frame.src = url
-        popup.document.body.replaceChildren(frame)
-      }
       opened = true
+      if (!await printPages(popup, file)) return
       if (!view.docs_to_client_sent && await iosConfirm('Заявка и акт отправлены клиенту? Отметить отправку сегодняшней датой?', {
         okLabel: 'Отправлено', cancelLabel: 'Пока нет', destructive: false,
       }) && currentOrderId.current === orderId) {
