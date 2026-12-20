@@ -3,7 +3,7 @@ import DocumentAction from './DocumentAction'
 import CrmButton from './CrmButton'
 import '../pages/managed/managedGlass.css'
 import { useState, useEffect, useRef } from 'react'
-import { getOrder, updateOrder as apiUpdate, deleteOrder as apiDelete, restoreTrash, markPayment, addPayment, deletePayment, restorePayment, syncOrderDocUrls, generateClientDoc, generateCarrierDoc, generateAct, getClient, getClients, getCarrier, getCarriers, getOrderHistory, getGoogleAuthUrl } from '../api'
+import { clientPrintPdf, getOrder, updateOrder as apiUpdate, deleteOrder as apiDelete, restoreTrash, markPayment, addPayment, deletePayment, restorePayment, syncOrderDocUrls, generateClientDoc, generateCarrierDoc, generateAct, getClient, getClients, getCarrier, getCarriers, getOrderHistory, getGoogleAuthUrl } from '../api'
 import { fmtMoney, fmtDate, hasUnreconciledPayment } from '../utils'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useRealtime } from '../hooks/useRealtime'
@@ -499,6 +499,12 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
       })
   }
 
+  const [printing, setPrinting] = useState(false)
+  const currentOrderId = useRef(orderId)
+  useEffect(() => {
+    currentOrderId.current = orderId
+    return () => { currentOrderId.current = null }
+  }, [orderId])
   const [gAuthBusy, setGAuthBusy] = useState(false)
   const reauthGoogle = async () => {
     setGAuthBusy(true)
@@ -515,6 +521,48 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
       show('Не удалось получить ссылку авторизации: ' + (e.message || e), { type: 'error' })
     }
     setGAuthBusy(false)
+  }
+
+  const printClient = async () => {
+    if (printing) return
+    if (!order.doc_url_client || !order.doc_url_act) return show('Сначала создайте заявку-договор и акт', { type: 'error' })
+    let opened = false
+    const popup = window.open('', '_blank')
+    if (!popup) return show('Разрешите открывать окна для печати', { type: 'error' })
+    popup.document.title = 'Заявка и акт'
+    popup.document.body.textContent = 'Готовлю заявку и акт без печати и подписи…'
+    setPrinting(true)
+    try {
+      const file = await clientPrintPdf(orderId)
+      if (popup.closed || currentOrderId.current !== orderId) return
+      const url = URL.createObjectURL(file)
+      setTimeout(() => URL.revokeObjectURL(url), 300000)
+      if (isMobile) {
+        popup.location.replace(url)
+      } else {
+        const frame = popup.document.createElement('iframe')
+        frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0'
+        frame.onload = () => {
+          try { frame.contentWindow.print() } catch { /* PDF viewer has a print action */ }
+        }
+        frame.src = url
+        popup.document.body.replaceChildren(frame)
+      }
+      opened = true
+      if (!view.docs_to_client_sent && await iosConfirm('Заявка и акт отправлены клиенту? Отметить отправку сегодняшней датой?', {
+        okLabel: 'Отправлено', cancelLabel: 'Пока нет', destructive: false,
+      }) && currentOrderId.current === orderId) {
+        const fresh = await getOrder(orderId)
+        if (currentOrderId.current === orderId && !fresh.docs_to_client_sent) {
+          await handleDocToggle('docs_to_client_sent')
+        }
+      }
+    } catch (error) {
+      if (!opened && !popup.closed) popup.close()
+      show(error.message, { type: 'error' })
+    } finally {
+      setPrinting(false)
+    }
   }
 
   const handleGenerate = async (type) => {
@@ -1112,6 +1160,10 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
                 </div>
               ))}
             </div>
+            <CrmButton type="button" className="btn-ghost" style={{ width: '100%', marginTop: 12, minHeight: 44 }}
+              disabled={printing} onClick={printClient}>
+              {printing ? 'Готовлю документы…' : 'Распечатать для клиента'}
+            </CrmButton>
           </div>
 
         </div>

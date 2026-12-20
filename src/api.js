@@ -458,3 +458,15 @@ export const addManagedCommissionReceipt = (orderId, data) =>
   }, 0)
 export const voidManagedCommissionReceipt = (orderId, receiptId) =>
   req(`/managed/orders/${encodeURIComponent(orderId)}/commission-receipts/${encodeURIComponent(receiptId)}`, { method: 'DELETE' }, 0)
+
+export async function clientPrintPdf(id) {
+  const response = await fetch(BASE + '/orders/' + encodeURIComponent(id) + '/client-print', {
+    headers: { Authorization: token ? 'Bearer ' + token : '' },
+  })
+  if (response.status === 401) onUnauthorized?.()
+  if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf')) {
+    const error = await response.json().catch(() => null)
+    throw new Error(error?.detail || 'Не удалось подготовить документы для печати')
+  }
+  return response.blob()
+}
