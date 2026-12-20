@@ -3,11 +3,14 @@ import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 // Print a normal HTML document. Embedded browser PDF viewers can ignore print().
 export async function printPages(win, file) {
   const doc = win.document
+  const theme = getComputedStyle(win.frameElement)
+  doc.documentElement.style.color = theme.color
+  doc.documentElement.style.setProperty('--action', theme.getPropertyValue('--fg-1366f0'))
   const style = doc.createElement('style')
   style.textContent = `
-    body{margin:0;background:#e8edf5;font:16px system-ui}
-    header{position:sticky;top:0;padding:14px;background:#fff;text-align:center}
-    button,a{margin:4px 10px;color:#075ac9;font:inherit}
+    body{margin:0;background:transparent;font:16px system-ui}
+    header{position:relative;padding:14px;background:transparent;text-align:center}
+    button,a{margin:4px 10px;color:var(--action);font:inherit}
     button{background:#075ac9;color:white;border:0;border-radius:22px;padding:10px 20px;cursor:pointer}
     canvas{display:block;width:min(100%,210mm);height:auto;margin:14px auto}
     @page{size:A4;margin:0}

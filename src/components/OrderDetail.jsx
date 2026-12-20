@@ -527,53 +527,39 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
   const printClient = async () => {
     if (printing) return
     setPrinting(true)
-    const preview = document.createElement('dialog')
-    preview.style.cssText = 'width:min(900px,96vw);height:90dvh;padding:0;border:0;border-radius:20px;background:#edf2fa;color:#17233a;margin:auto'
-    const close = document.createElement('button')
-    close.type = 'button'
-    close.textContent = 'Закрыть'
-    close.style.cssText = 'display:block;margin-left:auto;padding:12px 20px;color:#075ac9;background:transparent;border:none;font-size:16px;cursor:pointer'
-    close.onclick = () => preview.close()
-    const status = document.createElement('p')
-    status.style.cssText = 'padding:20px;font:16px system-ui'
-    status.setAttribute('role','status')
-    status.textContent = 'Готовлю заявку и акт в двух экземплярах…'
-    const frame = document.createElement('iframe')
-    frame.title = 'Заявка и акт для печати'
-    frame.style.cssText = 'width:100%;height:calc(100% - 48px);border:0;display:none'
-    preview.append(close, status, frame)
-    document.body.append(preview)
-    const controller = new AbortController()
-    const closed = new Promise(resolve => {
-      preview.onclose = () => {
-        controller.abort()
-        preview.remove()
-        resolve()
-      }
-    })
+    let preview
     try {
-      preview.showModal()
       if (!order.doc_url_client || !order.doc_url_act) throw new Error('Сначала создайте заявку-договор и акт в разделе «Документы».')
-      const file = await clientPrintPdf(orderId, controller.signal)
-      if (!preview.open || currentOrderId.current !== orderId) return
+      const file = await clientPrintPdf(orderId)
+      if (currentOrderId.current !== orderId) return
       const local = 'http://127.0.0.1:49673/print'
       const available = navigator.platform.startsWith('Mac') && typeof AbortSignal.timeout === 'function' && await fetch(local, {
         signal: AbortSignal.timeout(6000),
       }).then(r => r.status === 204).catch(() => false)
-      if (!preview.open || currentOrderId.current !== orderId) return
+      if (currentOrderId.current !== orderId) return
       if (available) {
-        status.textContent = 'Отправляю два комплекта на Samsung SCX-4220…'
         const job = await fetch(local, {
           method: 'POST', headers: { 'X-A2-Print':'client', 'Content-Type':'application/pdf' }, body: file,
         }).catch(() => null)
         if (!job) throw new Error('Проверьте очередь Samsung перед повторной печатью.')
         if (job.status === 409) throw new Error('Этот комплект уже отправлен на печать.')
         if (!job.ok) throw new Error('Samsung не принял задание. Проверьте очередь принтера.')
-        preview.close()
         show('Два комплекта переданы на Samsung SCX-4220', { type:'success' })
       } else {
-        status.hidden = true
-        frame.style.display = 'block'
+        preview = document.createElement('dialog')
+        preview.className = 'client-print-dialog'
+        preview.setAttribute('aria-label', 'Заявка и акт для печати')
+        const close = document.createElement('button')
+        close.type = 'button'
+        close.className = 'btn-ghost'
+        close.textContent = 'Закрыть'
+        close.onclick = () => preview.close()
+        const frame = document.createElement('iframe')
+        frame.title = 'Заявка и акт для печати'
+        preview.append(close, frame)
+        document.body.append(preview)
+        const closed = new Promise(resolve => { preview.onclose = resolve })
+        preview.showModal()
         const ready = await printPages(frame.contentWindow, file)
         await closed
         if (!ready || currentOrderId.current !== orderId) return
@@ -587,13 +573,9 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
         }
       }
     } catch (error) {
-      if (preview.open) {
-        status.hidden = false
-        status.textContent = error.message || 'Не удалось подготовить печать'
-        await closed
-      } else if (error.name !== 'AbortError') show(error.message, { type: 'error' })
+      if (error.name !== 'AbortError') show(error.message, { type: 'error' })
     } finally {
-      preview.remove()
+      preview?.remove()
       setPrinting(false)
     }
   }

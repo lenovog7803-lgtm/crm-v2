@@ -3403,3 +3403,20 @@ button, a, [role="button"], .ios-row, .mail-row, .sidebar-nav-btn { touch-action
   max-height: max(120px, calc(80dvh - 175px - env(safe-area-inset-bottom)));
   overscroll-behavior: contain;
 }
+
+dialog.client-print-dialog {
+  width: min(900px,96vw);
+  height: 90dvh;
+  padding: 12px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--crm-glass-fill);
+  color: var(--ink);
+  -webkit-backdrop-filter: var(--crm-glass-filter);
+  backdrop-filter: var(--crm-glass-filter);
+  box-shadow: var(--crm-glass-rim), 0 16px 56px #0003;
+  margin: auto;
+}
+.client-print-dialog::backdrop { background: rgba(8,15,30,.3); }
+.client-print-dialog > button { display: block; margin-left: auto; height: 44px; }
+.client-print-dialog iframe { width: 100%; height: calc(100% - 48px); border: none; color: inherit; }
