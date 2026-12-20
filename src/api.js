@@ -459,8 +459,9 @@ export const addManagedCommissionReceipt = (orderId, data) =>
 export const voidManagedCommissionReceipt = (orderId, receiptId) =>
   req(`/managed/orders/${encodeURIComponent(orderId)}/commission-receipts/${encodeURIComponent(receiptId)}`, { method: 'DELETE' }, 0)
 
-export async function clientPrintPdf(id) {
+export async function clientPrintPdf(id, signal) {
   const response = await fetch(BASE + '/orders/' + encodeURIComponent(id) + '/client-print', {
+    signal,
     headers: { Authorization: token ? 'Bearer ' + token : '' },
   })
   if (response.status === 401) onUnauthorized?.()

@@ -526,18 +526,41 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
 
   const printClient = async () => {
     if (printing) return
-    if (!order.doc_url_client || !order.doc_url_act) return show('Сначала создайте заявку-договор и акт', { type: 'error' })
-    let opened = false
-    const popup = window.open('', '_blank')
-    if (!popup) return show('Разрешите открывать окна для печати', { type: 'error' })
-    popup.document.title = 'Заявка и акт'
-    popup.document.body.textContent = 'Готовлю заявку и акт без печати и подписи…'
     setPrinting(true)
+    const preview = document.createElement('dialog')
+    preview.style.cssText = 'width:min(900px,96vw);height:90dvh;padding:0;border:0;border-radius:20px;background:#edf2fa;color:#17233a;margin:auto'
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = 'Закрыть'
+    close.style.cssText = 'display:block;margin-left:auto;padding:12px 20px;color:#075ac9;background:transparent;border:none;font-size:16px;cursor:pointer'
+    close.onclick = () => preview.close()
+    const status = document.createElement('p')
+    status.style.cssText = 'padding:20px;font:16px system-ui'
+    status.setAttribute('role','status')
+    status.textContent = 'Готовлю заявку и акт в двух экземплярах…'
+    const frame = document.createElement('iframe')
+    frame.title = 'Заявка и акт для печати'
+    frame.style.cssText = 'width:100%;height:calc(100% - 48px);border:0;display:none'
+    preview.append(close, status, frame)
+    document.body.append(preview)
+    const controller = new AbortController()
+    const closed = new Promise(resolve => {
+      preview.onclose = () => {
+        controller.abort()
+        preview.remove()
+        resolve()
+      }
+    })
     try {
-      const file = await clientPrintPdf(orderId)
-      if (popup.closed || currentOrderId.current !== orderId) return
-      opened = true
-      if (!await printPages(popup, file)) return
+      preview.showModal()
+      if (!order.doc_url_client || !order.doc_url_act) throw new Error('Сначала создайте заявку-договор и акт в разделе «Документы».')
+      const file = await clientPrintPdf(orderId, controller.signal)
+      if (!preview.open || currentOrderId.current !== orderId) return
+      status.hidden = true
+      frame.style.display = 'block'
+      const ready = await printPages(frame.contentWindow, file)
+      await closed
+      if (!ready || currentOrderId.current !== orderId) return
       if (!view.docs_to_client_sent && await iosConfirm('Заявка и акт отправлены клиенту? Отметить отправку сегодняшней датой?', {
         okLabel: 'Отправлено', cancelLabel: 'Пока нет', destructive: false,
       }) && currentOrderId.current === orderId) {
@@ -547,9 +570,13 @@ export default function OrderDetail({ orderId, onMeta, onBack, onDelete, onOpenC
         }
       }
     } catch (error) {
-      if (!opened && !popup.closed) popup.close()
-      show(error.message, { type: 'error' })
+      if (preview.open) {
+        status.hidden = false
+        status.textContent = error.message || 'Не удалось подготовить печать'
+        await closed
+      } else if (error.name !== 'AbortError') show(error.message, { type: 'error' })
     } finally {
+      preview.remove()
       setPrinting(false)
     }
   }

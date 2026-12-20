@@ -24,7 +24,8 @@ export async function printPages(win, file) {
   print.onclick = () => win.print()
   const link = doc.createElement('a')
   link.href = win.URL.createObjectURL(file)
-  link.textContent = 'Открыть PDF'
+  link.download = 'client.pdf'
+  link.textContent = 'Скачать PDF'
   bar.append(print, link)
   doc.body.replaceChildren(bar)
   try {
@@ -49,14 +50,18 @@ export async function printPages(win, file) {
       await task.destroy()
     }
   } catch {
-    if (!win.closed) print.replaceWith('Не удалось показать страницы. Откройте PDF для печати.')
-    return false
+    if (!win.closed) print.replaceWith('Не удалось показать страницы. Скачайте PDF для печати.')
+    return !win.closed
   }
   if (win.closed) return false
   print.textContent = 'Печать'
   print.disabled = false
   bar.prepend('Два комплекта уже включены. Копий в настройках — 1. ')
-  win.focus()
-  win.print()
+  try {
+    win.focus()
+    win.print()
+  } catch {
+    bar.prepend('Нажмите «Печать» или скачайте PDF. ')
+  }
   return true
 }
