@@ -41,6 +41,8 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
     client_order_number: order?.client_order_number || '',
     client_name: order?.client_name || '',
     client_phone: order?.client_phone || '',
+    client_contact: order?.client_contact || '',
+    client_email: order?.client_email || '',
     pickup_phone: order?.pickup_phone || '',
     delivery_phone: order?.delivery_phone || '',
     cargo_owner: order?.cargo_owner || '',
@@ -402,6 +404,16 @@ export function ManagedOrderModal({ tripId, order, direction = 'forward', onClos
             <Field label="Телефон заказчика">
               <input type="tel" value={form.client_phone} onChange={e => set('client_phone', e.target.value)}
                 placeholder="+7 или +375" style={iStyle} />
+            </Field>
+          </Grid2>
+          <Grid2>
+            <Field label="Контактное лицо заказчика">
+              <input value={form.client_contact} maxLength={180} placeholder="Имя и фамилия"
+                onChange={e => set('client_contact', e.target.value)} style={iStyle} />
+            </Field>
+            <Field label="Почта заказчика">
+              <input type="email" value={form.client_email} maxLength={254} placeholder="name@example.com"
+                onChange={e => set('client_email', e.target.value)} style={iStyle} />
             </Field>
           </Grid2>
           <Grid2>

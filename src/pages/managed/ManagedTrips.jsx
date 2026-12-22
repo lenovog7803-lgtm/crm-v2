@@ -244,7 +244,10 @@ export default function ManagedTrips({ onOpenTrip }) {
             Борта в управлении
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 2 }}>
-            Диспетчеризация чужих фур · Комиссия · Учёт топлива
+            <a href="https://docs.google.com/spreadsheets/d/1qtuq4IZfyWlcT4G_o__xfLLbd7Yd4x8zaej6otoP5rc/edit"
+              target="_blank" rel="noopener noreferrer" style={{ color: 'var(--fg-1366f0)', fontWeight: 600 }}>
+              Реестр рейсов в Google Таблицах ↗
+            </a>
           </div>
         </div>
         <ManagedGlassButton onClick={() => setShowCreate(true)} accent pull disabled={loadError || loading}>

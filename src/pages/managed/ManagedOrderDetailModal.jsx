@@ -155,11 +155,13 @@ export default function ManagedOrderDetailModal({ order, onClose, onEdit, onDele
         </section>
 
         <div className="managed-order-resources">
-          {(order.client_name || order.client_phone) && (
+          {(order.client_name || order.client_phone || order.client_contact || order.client_email) && (
             <div className="managed-order-resource">
               <div>
                 <span>Заказчик</span>
                 {order.client_name && <strong>{order.client_name}</strong>}
+                {order.client_contact && <div>{order.client_contact}</div>}
+                {order.client_email && <a style={{ overflowWrap: 'anywhere' }} href={'mailto:' + order.client_email}>{order.client_email}</a>}
               </div>
               {phoneLink(order.client_phone)}
             </div>
